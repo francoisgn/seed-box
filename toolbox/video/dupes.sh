@@ -11,6 +11,7 @@
 #   --audio-secs N  seconds of audio compared (default 240)
 #   --cache FILE    keep signatures between runs (re-computed when size/mtime change)
 #   --all           also print pairs judged different
+#   --bin DIR       folder with ffmpeg and ffprobe when they are not in PATH (or set FFBIN)
 # Output columns: verdict, score_visual (0 identical .. 64), audio_corr (-1..1 or n/a),
 #   duration_a, duration_b, res_a, res_b, mbps_a, mbps_b, file_a, file_b
 # Verdicts: SAME (visual close and audio matches or both silent), LIKELY (one
@@ -21,7 +22,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=/dev/null
 . "$here/../lib/ui.sh"
 
-TOL=3 FRAMES=6 ASECS=240 CACHE='' ALL=0
+TOL=3 FRAMES=6 ASECS=240 CACHE='' ALL=0 BIN="${FFBIN:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --tol) TOL="$2"; shift 2 ;;
@@ -29,12 +30,14 @@ while [ $# -gt 0 ]; do
     --audio-secs) ASECS="$2"; shift 2 ;;
     --cache) CACHE="$2"; shift 2 ;;
     --all) ALL=1; shift ;;
+    --bin) BIN="$2"; shift 2 ;;
     -h | --help) sed -n '2,/^set -eu/p' "$0" | sed '$d;s/^# \{0,1\}//'; exit 0 ;;
     -*) die "unknown option: $1" ;;
     *) break ;;
   esac
 done
 [ $# -ge 1 ] || die "usage: dupes.sh [options] PATH... (--help)"
+[ -z "$BIN" ] || PATH="$BIN:$PATH"
 need ffmpeg ffprobe od awk
 
 TAB="$(printf '\t')"

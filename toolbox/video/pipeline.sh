@@ -97,7 +97,10 @@ fetch_pass() {
   each_job queued | while IFS="$(printf '\t')" read -r id src _ _; do
     base="$(basename "$src")"; f="$WORK/in/${id}__$base"
     size="$(rsize "$src" || echo 0)"
-    if [ "${size:-0}" -le 0 ]; then note "$id" failed "source not found"; ko "$id source not found"; continue; fi
+    if [ "${size:-0}" -le 0 ]; then
+      reachable || { warn "NAS unreachable, fetch waits"; break; } # a dropped link is not a missing file
+      note "$id" failed "source not found"; ko "$id source not found"; continue
+    fi
     need=$((size / 1073741824 + 1)); used="$(du -sk "$WORK/in" | awk '{ printf "%d", $1 / 1048576 }')"
     if [ $((used + need)) -gt "$INCAP" ] || [ "$(free_gb)" -lt $((need + RESERVE)) ]; then info "$id waits: in/ cache full or low disk"; continue; fi
     if rcopy_from "$src" "$f.part" && [ "$(wc -c <"$f.part" | tr -d ' ')" = "$size" ]; then
@@ -135,7 +138,7 @@ push_pass() {
   each_job encoded | while IFS="$(printf '\t')" read -r id src dst opts; do
     outname="$(basename "$dst")"; o="$WORK/out/OK/${id}__$outname"
     [ -f "$o" ] || continue # not validated yet: it stays in out/ until you move it to out/OK/
-    # safety net: no old release title inside the file (a player would show it instead of the file name)
+    # safety net: no previous title inside the file (a player would show it instead of the file name)
     if [ -n "$(ffprobe -v error -show_entries format_tags=title -of csv=p=0 "$o" 2>/dev/null)" ]; then
       ffmpeg -v error -nostdin -y -i "$o" -map 0 -c copy -map_chapters 0 -metadata title= -movflags +faststart -f mp4 "$o.fix" && mv "$o.fix" "$o" || { rm -f "$o.fix"; continue; }
     fi
