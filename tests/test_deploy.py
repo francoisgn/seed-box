@@ -38,6 +38,8 @@ def write(path, text, mode=0o644):
     os.chmod(path, mode)
 
 
+# deploy/ is a workstation tool, not shipped in the image (CI also runs the tests there).
+@unittest.skipUnless(os.path.exists(SCRIPT), "deploy/deploy.sh not present (tests run inside the image)")
 class DeployScript(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
