@@ -12,6 +12,7 @@ No network, no real tracker or title: safe for a public repository.
 import argparse
 import os
 import random
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -163,10 +164,14 @@ def main():
             if hide:
                 html = html.replace("</head>", f"<style>{hide}{{display:none!important}}</style></head>", 1)
             dst.write(html)
-        subprocess.run(
+        # Own throwaway profile: works while a regular Chrome is open.
+        profile = tempfile.mkdtemp(prefix="seedbox-demo-chrome-")
+        started = time.time()
+        result = subprocess.run(
             [
                 CHROME,
                 "--headless",
+                f"--user-data-dir={profile}",
                 "--hide-scrollbars",
                 "--force-device-scale-factor=1",
                 "--window-size=1440,1200",
@@ -174,9 +179,16 @@ def main():
                 f"--screenshot={os.path.abspath(args.png)}",
                 "file://" + shot,
             ],
-            check=True,
+            check=False,
             capture_output=True,
+            text=True,
         )
+        shutil.rmtree(profile, ignore_errors=True)
+        # Chrome may exit non-zero on display noise (screen asleep) yet write the
+        # file: judge by the file, not the exit code.
+        png = os.path.abspath(args.png)
+        if not os.path.exists(png) or os.path.getmtime(png) < started:
+            sys.exit(f"screenshot failed (exit {result.returncode}):\n{result.stderr[-2000:]}")
         print(args.png)
 
 
