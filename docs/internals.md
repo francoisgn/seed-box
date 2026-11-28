@@ -283,7 +283,13 @@ source is never modified. Not wired into
   digest. Dependabot (`.github/dependabot.yml`, 7-day cooldown) bumps both;
   a digest PR is an upstream rebuild with OS fixes. The Dockerfile also runs
   `apt-get upgrade`, so any rebuild picks up Debian fixes.
-- Reviews: CodeRabbit (GitHub App) on every PR, configured by
+- Repository rulesets (GitHub settings, not in the repo): `main` cannot be
+  deleted or force-pushed and needs `pre-commit`, `tests (3.11)`,
+  `tests (3.13)`, `image` and `trivy` green (admins can bypass); `v*` tags
+  cannot be deleted or moved. Actions must be pinned by SHA
+  (`sha_pinning_required`). Renaming a CI job means updating the ruleset.
+- Reviews: CodeRabbit (GitHub App), on demand below 10 stars
+  (`@coderabbitai review` comment, free OSS quota), configured by
   `.coderabbit.yaml` (repo rules: no real tracker names, stdlib only,
   portable shell, least-privilege workflows).
 
