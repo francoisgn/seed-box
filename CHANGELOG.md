@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.6.3
+
+- Image: Python 3.15, base image pinned by digest, `apt-get upgrade` at build
+  time (Debian security fixes for zlib and glibc).
+- Releases run the CI checks before publishing; unit tests also run inside
+  the built image; workflow permissions granted per job.
+- Daily Trivy scan of the published image, failing on fixable HIGH/CRITICAL
+  CVEs; actions pinned by commit SHA; Dependabot with a 7-day cooldown.
+- pre-commit: hadolint, actionlint and zizmor. CodeRabbit review settings in
+  `.coderabbit.yaml`.
+- Docs: short README (badges, screenshot, architecture diagram), user docs
+  split into `docs/`; the quick start creates every secret file compose
+  mounts; `.env.example` points to the current version.
+
 ## 2.6.2
 
 - New logo, favicon and `.nfo` drawing (Clawd watering seeds); wording of the extra

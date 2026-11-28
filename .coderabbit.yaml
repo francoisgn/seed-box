@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Public repo: no real tracker names, release names or titles (CONTRIBUTING.md).
+language: en-US
+early_access: false
+tone_instructions: >-
+  Concise and factual. Flag real bugs, security issues and broken repo rules first;
+  skip cosmetic nitpicks already enforced by ruff and pre-commit.
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  sequence_diagrams: false
+  changed_files_summary: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches: ["main"]
+    ignore_title_keywords: ["WIP", "[skip review]"]
+  path_filters: ["!**/*.svg", "!**/*.png", "!.ruff_cache/**", "!local/**"]
+  path_instructions:
+    - path: "**"
+      instructions: |
+        Public repository. Flag ANY real BitTorrent tracker name or domain, real release
+        name, scene/group tag or copyrighted title in code, tests, docs, comments or
+        fixtures. Only placeholders are allowed (tracker-a.example, Some.Entry).
+        Tracker-specific settings belong in the private seedbox.toml. Also flag secrets,
+        passkeys, announce URLs with keys, personal hostnames or IPs.
+    - path: "seedbox/**/*.py"
+      instructions: |
+        Python 3.11+, standard library ONLY: flag third-party imports or new runtime
+        dependencies in pyproject.toml. English output, statuses via seedbox/ui.py
+        (ok/warn/ko/info). Check timeouts/HTTP errors on qBittorrent/Prowlarr/Plex calls,
+        no credentials in logs, nothing tracker-specific hard-coded. If a mechanism,
+        module role, config key or runbook changes, ask whether docs/internals.md was
+        updated in the same PR.
+    - path: "seedbox/web/**"
+      instructions: |
+        Static dashboard assets. Flag XSS (innerHTML with torrent names/paths) and any
+        external CDN or tracking resource.
+    - path: "tests/**/*.py"
+      instructions: |
+        stdlib unittest only. Placeholder tracker/release names in fixtures. Prefer fakes
+        over network; tests must pass offline on Python 3.11 and the image's Python.
+    - path: "**/*.sh"
+      instructions: |
+        Portable POSIX sh or bash with explicit shebang, no zsh idioms. Point out BSD vs
+        GNU differences (sed -i, date, stat, readlink -f, find -printf): scripts run on
+        macOS and Linux/NAS. Quote expansions, set -eu / -euo pipefail, English output,
+        statuses via toolbox/lib/ui.sh in toolbox scripts. ShellCheck already runs in
+        pre-commit: focus on logic and portability.
+    - path: "toolbox/**"
+      instructions: |
+        Reusable, documented, no private names or paths. New/changed scripts need a
+        toolbox README entry and a docs/internals.md mention. Destructive operations on
+        media need a dry-run or confirmation.
+    - path: "deploy/**"
+      instructions: |
+        SSH + docker compose deploy. Flag hard-coded hosts/users/paths (belong in
+        deploy.conf), unquoted remote commands, secrets leaking to remote shell history.
+    - path: "Dockerfile"
+      instructions: |
+        Keep minimal: no pip, non-root USER 1000, apt lists removed, HEALTHCHECK kept.
+        Python bumps must stay compatible with requires-python and the CI test matrix.
+    - path: ".github/workflows/**"
+      instructions: |
+        Least-privilege permissions per job, actions pinned by full SHA with version
+        comment, no pull_request_target checking out PR code, no ${{ }} of untrusted
+        input inside run: (use env:), persist-credentials: false. CI must keep replaying
+        pre-commit run --all-files.
+    - path: "**/*.md"
+      instructions: |
+        English, portable shell snippets, no real tracker/release names, CHANGELOG
+        entries under "## X.Y.Z".
+  tools:
+    shellcheck: {enabled: true}
+    ruff: {enabled: true}
+    hadolint: {enabled: true}
+    actionlint: {enabled: true}
+    yamllint: {enabled: true}
+    gitleaks: {enabled: true}
+    markdownlint: {enabled: false}
+    github-checks: {enabled: true}
+chat:
+  auto_reply: true
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns: ["CLAUDE.md", "CONTRIBUTING.md", "docs/internals.md"]

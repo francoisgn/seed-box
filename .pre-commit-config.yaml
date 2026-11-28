@@ -21,6 +21,26 @@ repos:
       - id: ruff-check
       - id: ruff-format
 
+  - repo: https://github.com/AleksaC/hadolint-py
+    rev: v2.15.1
+    hooks:
+      - id: hadolint
+        # DL3008: apt packages unpinned on purpose (Debian fixes, watched by Trivy).
+        args: [--ignore, DL3008]
+
+  # GitHub workflows: syntax/expressions (actionlint) and security (zizmor).
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+        # Offline: no GitHub API calls from a commit hook.
+        args: [--offline]
+
   - repo: local
     hooks:
       - id: unittest

@@ -1,5 +1,9 @@
 # Container image vulnerability scan (base image and OS packages: seedbox itself
 # has no dependency). Results land in the Security tab, code scanning.
+#  - trivy: the image built from this commit (catches regressions in a PR).
+#  - published: the image of the latest release on ghcr.io, i.e. what is
+#    deployed. Fails on a fixable HIGH/CRITICAL CVE: the failed run mails the
+#    maintainer, the fix is a patch release (rebuild picks up Debian fixes).
 name: Container scan
 
 on:
@@ -7,8 +11,9 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    # Weekly: new CVEs in the base image show up without a code change.
-    - cron: "17 5 * * 1"
+    # Daily: new CVEs in the base image show up without a code change.
+    - cron: "17 5 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,26 +25,68 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - name: Build (no push)
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           push: false
           load: true
           tags: seedbox:scan
       - name: Trivy
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: seedbox:scan
           format: sarif
           output: trivy.sarif
           severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
           ignore-unfixed: true
       - name: Upload to code scanning
         if: always()
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           sarif_file: trivy.sarif
           category: container
+
+  published:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Latest release tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          echo "image=ghcr.io/${GITHUB_REPOSITORY}:${v#v}" >> "$GITHUB_OUTPUT"
+      - name: Trivy (SARIF)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.tag.outputs.image }}
+          format: sarif
+          output: published.sarif
+          severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
+          ignore-unfixed: true
+      - name: Upload to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          sarif_file: published.sarif
+          category: published-image
+      - name: Fail on a fixable HIGH/CRITICAL CVE
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.tag.outputs.image }}
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+          skip-setup-trivy: true

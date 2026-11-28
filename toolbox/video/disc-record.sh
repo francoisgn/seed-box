@@ -2,7 +2,7 @@
 # Plain-text record of a full Blu-ray folder, to find and check it later: what it is, how
 # big, its stream list with durations, the MediaInfo report of the main title and, on
 # request, a SHA-256 manifest. Prints to stdout (the disc folder may be read-only);
-# redirect it next to the disc, e.g.  disc-record.sh --title T --year Y DISC > DISC.nfo
+# redirect it next to the disc, e.g.  disc-record.sh --title T --year Y DISC > DISC.txt
 # Needs mediainfo (or run it where it exists, e.g. inside a container that ships it).
 # Usage: disc-record.sh [--title T] [--studio S] [--year Y] [--manifest] DISC_FOLDER
 #   --manifest   print only the SHA-256 manifest (slow on a big disc), for DISC.sha256

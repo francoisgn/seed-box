@@ -29,7 +29,7 @@ license of the project.
 Before opening a pull request:
 
 ```sh
-pre-commit install              # ruff, YAML/TOML checks and unit tests on each commit
+pre-commit install              # ruff, ShellCheck, hadolint, workflow linters, unit tests on each commit
 pre-commit run --all-files
 python3 -m unittest discover -s tests
 ```
