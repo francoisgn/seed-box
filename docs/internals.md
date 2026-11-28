@@ -314,7 +314,12 @@ qBittorrent show as undeclared once the indexer is deleted.
 ### CVE in the deployed image
 
 The `published` job of `scan.yml` fails (mail) or Security → code scanning
-shows a `published-image` alert: if the fix is in Debian or a newer base
-image, merge the pending Dependabot digest PR if any, then cut a patch
-release (the rebuild runs `apt-get upgrade`) and deploy it. Unfixed CVEs are
+shows a `published-image` alert:
+
+- fix in a Debian package: cut a patch release (the rebuild runs
+  `apt-get upgrade`) and deploy it;
+- fix in the base image itself (Python): merge the pending Dependabot
+  digest PR, or if there is none yet, update the `FROM` digest by hand
+  (`docker buildx imagetools inspect python:<tag>`), then cut the patch
+  release. Unfixed CVEs are
 ignored by the scan (`ignore-unfixed`).
