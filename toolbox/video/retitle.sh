@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Make the container "title" tag of a video match its file name (the name
 # without extension), so a player's title bar shows the same name as the file.
-# Stream copy only (no re-encode; video, audio and subtitle streams are kept, stray data tracks are dropped): the file is rewritten next to itself, checked
+# Stream copy only (no re-encode; video, audio, subtitle streams and, in mkv,
+# attachments such as subtitle fonts are kept; stray data tracks are dropped):
+# the file is rewritten next to itself, checked
 # (duration, number of streams) and then swapped in, keeping its modification time.
 # Usage: retitle.sh [--fix] [--bin DIR] PATH...
 #   PATH   files or folders (scanned recursively: mp4 m4v mov mkv)
@@ -29,7 +31,7 @@ done
 need ffmpeg ffprobe
 
 dur() { ffprobe -v error -show_entries format=duration -of csv=p=0 "$1" 2>/dev/null; }
-nstreams() { ffprobe -v error -show_entries stream=codec_type -of csv=p=0 "$1" 2>/dev/null | grep -cE "video|audio|subtitle" || true; }
+nstreams() { ffprobe -v error -show_entries stream=codec_type -of csv=p=0 "$1" 2>/dev/null | grep -cE "video|audio|subtitle|attachment" || true; }
 mtime_copy() { touch -r "$1" "$2" 2>/dev/null || true; }
 
 find "$@" -type f \( -iname '*.mp4' -o -iname '*.m4v' -o -iname '*.mov' -o -iname '*.mkv' \) -not -path '*/.tmp/*' -not -path '*/.claude/*' -not -name '.*' | sort |
@@ -38,10 +40,14 @@ find "$@" -type f \( -iname '*.mp4' -o -iname '*.m4v' -o -iname '*.mov' -o -inam
     have="$(ffprobe -v error -show_entries format_tags=title -of csv=p=0 "$f" 2>/dev/null || true)"
     [ "$have" != "$want" ] || continue
     if [ "$FIX" = 0 ]; then warn "title differs: $base  [${have:-empty}]"; continue; fi
-    case "$base" in *.mkv) fmt="-f matroska" ;; *) fmt="-f mp4 -movflags +faststart" ;; esac
+    # Matroska also carries attachments (fonts of ASS subtitles, covers): keep them.
+    case "$base" in
+      *.mkv) fmt="-f matroska" maps="-map 0:v -map 0:a? -map 0:s? -map 0:t?" ;;
+      *) fmt="-f mp4 -movflags +faststart" maps="-map 0:v -map 0:a? -map 0:s?" ;;
+    esac
     tmp="$(dirname "$f")/.retitle.$$.${base##*.}"
-    # shellcheck disable=SC2086 # format flags are a word list
-    if ffmpeg -v error -nostdin -y -i "$f" -map 0:v -map 0:a? -map 0:s? -c copy -map_chapters 0 -map_metadata 0 -metadata "title=$want" $fmt "$tmp" 2>/dev/null &&
+    # shellcheck disable=SC2086 # format and map flags are word lists
+    if ffmpeg -v error -nostdin -y -i "$f" $maps -c copy -map_chapters 0 -map_metadata 0 -metadata "title=$want" $fmt "$tmp" 2>/dev/null &&
       [ "$(nstreams "$tmp")" = "$(nstreams "$f")" ] &&
       awk -v a="$(dur "$f")" -v b="$(dur "$tmp")" 'BEGIN { exit !(a - b < 1 && b - a < 1) }'; then
       mtime_copy "$f" "$tmp"; mv -f "$tmp" "$f"; ok "title set: $base"
