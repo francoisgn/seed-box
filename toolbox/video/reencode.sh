@@ -18,7 +18,7 @@
 #   --chapters FILE   take the chapters from an FFMETADATA file (for example from mpls-chapters.py)
 #   --tonemap         HDR -> SDR (needs an ffmpeg built with zimg/zscale)
 #   --dry-run         print the ffmpeg command and stop
-# The container title tag is always cleared (a player shows the file name instead of the old release title).
+# The container title tag is always cleared (a player shows the file name instead of a previous title).
 # Defaults come from video.conf (see toolbox/video.conf.example).
 set -eu
 export LC_ALL=C
