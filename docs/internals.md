@@ -248,6 +248,28 @@ host (ssh): fetch, encode, push, state in `state.tsv`/`STATUS`, resumable; the
 source is never modified. Not wired into
 `seedbox` yet (no category or dashboard action for re-encoded releases).
 
+### CI and supply chain
+
+- `ci.yml` (push to main, PRs, and called by `release.yml`): pre-commit (the
+  same hooks as locally: syntax, ShellCheck, ruff, hadolint, actionlint,
+  zizmor, unit tests), unit tests on Python 3.11 (floor) and 3.13 on the
+  runner, then the image build, a `--version` smoke test and the unit tests
+  inside the image (its exact Python and MediaInfo).
+- `release.yml`: a tag runs `ci.yml` first; no image is published if it
+  fails. Permissions are granted per job (none at the top).
+- `scan.yml`: Trivy, daily and on every push/PR. Job `trivy` scans the image
+  built from the commit; job `published` scans the image of the latest
+  release on ghcr.io (what is deployed) and fails on a fixable HIGH/CRITICAL
+  CVE, which mails the maintainer. Results land in Security → code scanning
+  (categories `container` and `published-image`).
+- Pinning: actions by commit SHA with a `# vX` comment, the base image by
+  digest. Dependabot (`.github/dependabot.yml`, 7-day cooldown) bumps both;
+  a digest PR is an upstream rebuild with OS fixes. The Dockerfile also runs
+  `apt-get upgrade`, so any rebuild picks up Debian fixes.
+- Reviews: CodeRabbit (GitHub App) on every PR, configured by
+  `.coderabbit.yaml` (repo rules: no real tracker names, stdlib only,
+  portable shell, least-privilege workflows).
+
 ## Runbooks
 
 ### Add a tracker
@@ -276,14 +298,23 @@ qBittorrent show as undeclared once the indexer is deleted.
 
 ### Release
 
-1. Bump `seedbox/__init__.py`, add the CHANGELOG entry.
+1. Bump `seedbox/__init__.py` and `SEEDBOX_VERSION` in `.env.example` (the
+   quick start copies it), add the CHANGELOG entry.
 2. `pre-commit run --all-files`, commit `Release X.Y.Z: …`, check the commit
    landed (subject, clean `git status`) before going on.
-3. Push, then the annotated tag `vX.Y.Z` on that commit: it builds the
-   image (`.github/workflows/release.yml`). Tags cannot be deleted: a wrong
+3. Push, then the annotated tag `vX.Y.Z` on that commit: it runs the CI
+   checks, then builds the image (`.github/workflows/release.yml`). Tags cannot be deleted: a wrong
    tag means a new patch release.
    The same workflow prunes ghcr.io to the 5 latest tagged images
    (`prune-images` job): older versions stop being pullable, so keep
    `SEEDBOX_VERSION` of the deploy recent.
 4. Once the image is built: `deploy/deploy.sh` (version read from the
    checkout), see [deployment.md](deployment.md).
+
+### CVE in the deployed image
+
+The `published` job of `scan.yml` fails (mail) or Security → code scanning
+shows a `published-image` alert: if the fix is in Debian or a newer base
+image, merge the pending Dependabot digest PR if any, then cut a patch
+release (the rebuild runs `apt-get upgrade`) and deploy it. Unfixed CVEs are
+ignored by the scan (`ignore-unfixed`).
