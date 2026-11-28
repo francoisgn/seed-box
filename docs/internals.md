@@ -4,10 +4,17 @@ How seedbox works inside: the data flow, each mechanism and where it lives,
 and the runbooks for the usual changes. Read this before touching the code;
 update it in the same commit as any change to a mechanism described here.
 
-User-facing behaviour is in the [README](../README.md), deployment in
-[deployment.md](deployment.md).
+User-facing behaviour is in the [README](../README.md) and the user docs
+indexed in [docs/README.md](README.md) (configuration keys in
+[configuration.md](configuration.md): update it with any config change),
+deployment in [deployment.md](deployment.md).
 
 ## Data flow
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
+  <img alt="seedbox architecture" src="assets/architecture.svg">
+</picture>
 
 ```
 library roots (disk) ─┐
@@ -29,6 +36,16 @@ The pages are static HTML with the data embedded: they work as files
 visual is computed client-side in `seedbox/web/app.js` from the snapshot.
 
 ## Modules
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/modules-dark.svg">
+  <img alt="seedbox/ module map: cli dispatches to output, collection, live and write actions, release tools and workstation commands; API clients and foundation modules below" src="assets/modules.svg">
+</picture>
+
+Diagrams, dashboard screenshot and social preview are generated: sources and
+commands in [assets/src/README.md](assets/src/README.md). Regenerate the
+module map in the same commit as a new module or a changed import between
+modules.
 
 | Module | Role |
 |---|---|

@@ -5,7 +5,7 @@
 # secrets/ files on the host. If you do put them here, keep the file 600:
 # seedbox warns when a file holding secrets is readable by others.
 #
-# Any key below can be overridden by an environment variable (README).
+# Any key below can be overridden by an environment variable (docs/configuration.md).
 
 [library]
 # Library roots as seen by seedbox (inside the container: the mount points).
