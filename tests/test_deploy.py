@@ -69,7 +69,7 @@ class DeployScript(unittest.TestCase):
             f'DEPLOY_DIR="{self.remote}"\n'
             f"DEPLOY_COMPOSE={os.path.join(bin_dir, 'compose')}\n"
             f"DEPLOY_DOCKER={os.path.join(bin_dir, 'compose')}\n"
-            "TZ = Europe/Paris\n",
+            "TZ = Etc/UTC\n",
         )
         self.env = {
             "PATH": bin_dir + os.pathsep + os.environ["PATH"],
@@ -92,7 +92,7 @@ class DeployScript(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         lines = dict(line.split("=", 1) for line in result.stdout.splitlines() if re.match(r"^[A-Z_]+=", line))
         self.assertEqual(lines["DEPLOY_HOST"], "nas.lan")
-        self.assertEqual(lines["TZ"], "Europe/Paris")  # later line wins over the include
+        self.assertEqual(lines["TZ"], "Etc/UTC")  # later line wins over the include
         self.assertEqual(lines["SEEDBOX_TOML"], os.path.join(self.home, "dotfiles", "seedbox.toml"))
         self.assertEqual(lines["DEPLOY_DIR"], self.remote)
         self.assertEqual(lines["PROWLARR_API_KEY"], "<set>")
@@ -114,15 +114,15 @@ class DeployScript(unittest.TestCase):
         result = self.run_script("--render", out, env={})
         self.assertEqual(result.returncode, 1)  # PUID is only auto-detected when deploying
         with open(self.conf, "a") as handle:
-            handle.write("PUID=1026\nPGID=100\n")
+            handle.write("PUID=1234\nPGID=1234\n")
         result = self.run_script("--render", out)
         self.assertEqual(result.returncode, 0, result.stderr)
         with open(os.path.join(out, "secrets", "qbt_password")) as handle:
             self.assertEqual(handle.read(), "p@ss w0rd")
         with open(os.path.join(out, ".env")) as handle:
             env = handle.read()
-        self.assertIn("PUID='1026'\n", env)
-        self.assertIn("TZ='Europe/Paris'\n", env)
+        self.assertIn("PUID='1234'\n", env)
+        self.assertIn("TZ='Etc/UTC'\n", env)
         self.assertRegex(env, r"SEEDBOX_VERSION='\d+\.\d+\.\d+'")
         for name in (
             ".env",

@@ -143,7 +143,7 @@ UPLOAD_ANSWER_DEFAULTS = {
     "code": "code", "message": "message", "success": [], "review": [], "id": "id", "infohash": "",
     "candidates": "", "candidate_name": "name", "retry_status": [429],
 }  # fmt: skip
-UPLOAD_LIMIT_DEFAULTS = {"per_hour": 30, "nfo_max_bytes": 65535, "torrent_max_bytes": 3 * 1048576}
+UPLOAD_LIMIT_DEFAULTS = {"per_hour": 20, "nfo_max_bytes": 65536, "torrent_max_bytes": 2 * 1048576}
 
 
 def _templates(where, values, passkey_ok):

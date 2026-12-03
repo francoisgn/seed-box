@@ -45,13 +45,10 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.headers.get("Authorization") != f"Bearer {PASSKEY}":
-            return self._json(401, {"ok": False, "code": "INVALID_API_KEY", "message": "Passkey invalide"})
+            return self._json(401, {"ok": False, "code": "BAD_KEY", "message": "Bad key"})
         if FakeApi.approved is False:
-            return self._json(403, {"ok": False, "code": "NOT_APPROVED", "message": "Compte non approuvé"})
-        cats = [{"id": 2000, "name": "Movies", "categories": [
-            {"id": 2100, "name": "Film", "presentation_types": ["html_auto", "manual"], "media_type": "movie"},
-            {"id": 2200, "name": "Series", "presentation_types": ["html_auto"], "media_type": "tv"}]}]  # fmt: skip
-        return self._json(200, {"ok": True, "code": "CATEGORIES_RETURNED", "categories": cats})
+            return self._json(403, {"ok": False, "code": "PENDING", "message": "Account pending"})
+        return self._json(200, {"ok": True, "code": "OK", "account": {"uploads": True}})
 
     def do_POST(self):
         raw = self.rfile.read(int(self.headers["Content-Length"]))
@@ -65,8 +62,8 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
         if FakeApi.answer:
             status, body = FakeApi.answer
             return self._json(status, body, [("Retry-After", "120")] if status == 429 else ())
-        infohash = tf.parse(parts["torrent_file"].get_payload(decode=True))["infohash"]
-        return self._json(201, {"ok": True, "code": "ACCEPTED", "torrent_id": 7, "info_hash": infohash})
+        infohash = tf.parse(parts["torrent"].get_payload(decode=True))["infohash"]
+        return self._json(201, {"ok": True, "code": "OK", "upload_id": 7, "hash": infohash})
 
     def log_message(self, *args):
         pass
@@ -82,12 +79,12 @@ IDENT = {"id": 5, "titles": ["Some Film"], "year": "2019", "imdb": ""}
 PROFILE = {
     "base": "https://www.tracker-a.example",
     "headers": {"Authorization": "Bearer {passkey}"},
-    "probe": {"path": "/api/v1/categories"},
-    "submit": {"path": "/api/v1/uploads", "torrent_field": "torrent_file", "nfo_field": "nfo_file",
-               "fields": {"category_id": 2100, "presentation_type": "html_auto"}},
-    "answer": {"success": ["ACCEPTED", "ALREADY_ACCEPTED"], "review": ["DUPLICATE", "TMDB_NOT_MATCHED"],
-               "id": "torrent_id", "infohash": "info_hash", "candidates": "candidates"},
-    "limits": {"per_hour": 30},
+    "probe": {"path": "/api/account"},
+    "submit": {"path": "/api/upload", "torrent_field": "torrent", "nfo_field": "nfo",
+               "fields": {"category": "movies", "anonymous": 1}},
+    "answer": {"success": ["OK", "KNOWN"], "review": ["EXISTS", "NO_MATCH"],
+               "id": "upload_id", "infohash": "hash", "candidates": "matches"},
+    "limits": {"per_hour": 20},
 }  # fmt: skip
 
 
@@ -178,12 +175,12 @@ class Api(Base):
         FakeApi.approved = False
         with self.assertRaises(upload.UploadError) as caught:
             upload.probe(self.cfg, PASSKEY, fresh=True)
-        self.assertEqual((caught.exception.code, caught.exception.status), ("NOT_APPROVED", 403))
+        self.assertEqual((caught.exception.code, caught.exception.status), ("PENDING", 403))
         self.assertIs(upload.status(self.cfg, FakeQbt(), self.snapshot)["approved"], True)  # cached answer
         upload._probe.update(at=0, value=None)
         st = upload.status(self.cfg, FakeQbt(), self.snapshot)
         self.assertIs(st["approved"], False)
-        self.assertIn("NOT_APPROVED", st["access"])
+        self.assertIn("PENDING", st["access"])
         self.assertNotIn(PASSKEY, json.dumps(st))
 
     def test_profile_checks(self):
@@ -192,7 +189,7 @@ class Api(Base):
             {**PROFILE, "submit": {**PROFILE["submit"], "fields": {"key": "{passkey}"}}},  # passkey outside headers
             {**PROFILE, "submit": {**PROFILE["submit"], "fields": {"x": "{nope}"}}},
             {**PROFILE, "submit": {"path": "/u"}},
-            {**PROFILE, "answer": {"success": "ACCEPTED"}},
+            {**PROFILE, "answer": {"success": "OK"}},
         ]
         for raw in bad:
             with self.assertRaises(config.ConfigError):
@@ -209,14 +206,14 @@ class Api(Base):
         boundary = "b0"
         raw = (
             f"--{boundary}\r\nContent-Type: application/json\r\n\r\n"
-            '{"ok": true, "code": "ACCEPTED", "torrent_id": 3}\r\n'
+            '{"ok": true, "code": "OK", "upload_id": 3}\r\n'
             f"--{boundary}\r\nContent-Type: application/x-bittorrent\r\n"
             'Content-Disposition: attachment; filename="x.torrent"\r\n\r\n'
             "d4:infod4:name1:xee\r\n"
             f"--{boundary}--\r\n"
         ).encode()
         body, torrent = upload.parse_answer(raw, f"multipart/mixed; boundary={boundary}")
-        self.assertEqual((body["code"], torrent), ("ACCEPTED", b"d4:infod4:name1:xee"))
+        self.assertEqual((body["code"], torrent), ("OK", b"d4:infod4:name1:xee"))
 
     def test_rate(self):
         self.cfg.upload_api["limits"]["per_hour"] = 2
@@ -330,16 +327,16 @@ class Flow(Base):
         self.assertEqual(job["status"], "done", job["note"])
         sent = FakeApi.seen[-1]
         self.assertEqual(sent["auth"], f"Bearer {PASSKEY}")
-        self.assertEqual((sent["category_id"], sent["presentation_type"]), (b"2100", b"html_auto"))
-        sent_nfo = sent["nfo_file"].decode()
+        self.assertEqual((sent["category"], sent["anonymous"]), (b"movies", b"1"))
+        sent_nfo = sent["nfo"].decode()
         self.assertIn("automated through seedbox", sent_nfo)
         self.assertTrue(sent_nfo.rstrip().endswith("Complete name : x"))  # MediaInfo report last
-        self.assertEqual(tf.parse(sent["torrent_file"])["name"], FILM)
-        self.assertEqual(tf._decode(sent["torrent_file"], 0)[0][b"announce"], ANNOUNCE.encode())
+        self.assertEqual(tf.parse(sent["torrent"])["name"], FILM)
+        self.assertEqual(tf._decode(sent["torrent"], 0)[0][b"announce"], ANNOUNCE.encode())
         self.assertEqual(qbt.added[0][0], job["hash"])  # the same torrent, seeded
         with open(os.path.join(self.cfg.output_dir, "uploads.jsonl"), encoding="utf-8") as handle:
             logged = handle.read()
-        self.assertIn('"code": "ACCEPTED"', logged)
+        self.assertIn('"code": "OK"', logged)
         for text in (logged, json.dumps(actions.load_jobs(self.cfg))):
             self.assertNotIn(PASSKEY, text)
 
@@ -348,7 +345,7 @@ class Flow(Base):
         self.fake_check([OTHER_FILM])
         FakeApi.answer = (
             409,
-            {"ok": False, "code": "DUPLICATE", "message": "Doublon", "candidates": [{"name": "Some.Film.X"}]},
+            {"ok": False, "code": "EXISTS", "message": "Already there", "matches": [{"name": "Some.Film.X"}]},
         )
         qbt = FakeQbt()
         with mock.patch.object(upload, "WAIT_POLL_S", 0.02):

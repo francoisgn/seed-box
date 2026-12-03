@@ -318,7 +318,7 @@ class CrossSeed(unittest.TestCase):
         t = self.tmp.name
         self.media = os.path.join(t, "media")
         self.films = os.path.join(self.media, "films")
-        for name in ("Split.2017.mkv", "Never.2020.mkv", "Seeded.2019.mkv", "Other.2018.mkv"):
+        for name in ("Zorvex.2017.mkv", "Never.2020.mkv", "Seeded.2019.mkv", "Other.2018.mkv"):
             touch(os.path.join(self.films, "archives", name))
         touch(os.path.join(self.films, "incoming", "New.2024.mkv"))
         touch(os.path.join(self.films, "incoming", "New.2024.nfo"), 1)
@@ -333,10 +333,10 @@ class CrossSeed(unittest.TestCase):
                 first_seen integer, last_seen integer);
             CREATE TABLE data (path text primary key, title text);
             INSERT INTO indexer VALUES (1, 'Alpha', 'http://p/1/api', 1, 'OK'), (2, 'Beta', 'http://p/2/api', 1, 'RATE_LIMITED');
-            INSERT INTO searchee VALUES (1, 'Split.2017.mkv', null, null), (2, 'Other.2018.mkv', null, null);
+            INSERT INTO searchee VALUES (1, 'Zorvex.2017.mkv', null, null), (2, 'Other.2018.mkv', null, null);
             INSERT INTO timestamp VALUES (1, 1, 1, 1000), (1, 2, 1, 2000), (2, 1, 1, 3000);
             INSERT INTO decision VALUES (1, 2, 'https://beta.example/api/torrents/x/download?apikey=SECRET', 'h', 'PARTIAL_SIZE_MISMATCH', 1, 1);
-            INSERT INTO data VALUES ('/video/films/archives/Split.2017.mkv', 'Split.2017.mkv'),
+            INSERT INTO data VALUES ('/video/films/archives/Zorvex.2017.mkv', 'Zorvex.2017.mkv'),
                 ('/video/films/archives/Never.2020.mkv', 'Never.2020.mkv'), ('/video/films/archives/Other.2018.mkv', 'Other.2018.mkv');
             """
         )
@@ -354,7 +354,7 @@ class CrossSeed(unittest.TestCase):
         by = {os.path.basename(e.path): e for e in entries}
         by["Seeded.2019.mkv"].trackers = ["alpha.example", "beta.example"]
         counts = collect.search_status(self.cfg, entries, xs, {"alpha.example", "beta.example"})
-        self.assertEqual(by["Split.2017.mkv"].search_state, "opportunity")
+        self.assertEqual(by["Zorvex.2017.mkv"].search_state, "opportunity")
         self.assertEqual(by["Other.2018.mkv"].search["beta.example"]["verdict"], "other_release")
         self.assertEqual(by["Other.2018.mkv"].search_state, "opportunity")
         self.assertEqual(by["Never.2020.mkv"].search_state, "unsearched")
@@ -370,7 +370,7 @@ class CrossSeed(unittest.TestCase):
 
         # The new folder does not exist yet: qBittorrent creates it.
         self.cfg.actions = True
-        qbt = FakeQbt([{"hash": A, "name": "Split", "save_path": "/video/films/archives"}], {})
+        qbt = FakeQbt([{"hash": A, "name": "Zorvex", "save_path": "/video/films/archives"}], {})
         actions.run(self.cfg, qbt, {"action": "move", "hashes": [A], "location": os.path.join(self.films, "films")})
         self.assertEqual(qbt.calls[-1], ("move", [A], "/video/films/films"))
         # Neither ".." nor a symlink inside the root leads out of it.
@@ -559,9 +559,9 @@ class Categories(unittest.TestCase):
     def test_check_and_actions(self):
         with tempfile.TemporaryDirectory() as tmp:
             films = os.path.join(tmp, "media", "films")
-            os.makedirs(os.path.join(tmp, "media", "tmp-inc"))
+            os.makedirs(os.path.join(tmp, "media", "scratch"))
             cfg = load_cfg([films], tmp, path_map={"/video": os.path.join(tmp, "media")})
-            cfg.transient_dir = os.path.join(tmp, "media", "tmp-inc")
+            cfg.transient_dir = os.path.join(tmp, "media", "scratch")
             cats = {"films": {"savePath": "/video/films/films"}, "films-saga": {"savePath": "/video/films/saga"},
                     "cross-seed-link": {"savePath": ""}}  # fmt: skip
             base = {"progress": 1, "link": False, "category": ""}
@@ -571,8 +571,8 @@ class Categories(unittest.TestCase):
                 {**base, "hash": "3", "save_path": "/video/films/incoming", "category": "films"},
                 {**base, "hash": "4", "save_path": "/video/.cross-seed/T", "link": True, "category": "cross-seed-link"},
                 {**base, "hash": "5", "save_path": "/video/.cross-seed/T", "link": True},
-                {**base, "hash": "6", "save_path": "/video/tmp-inc", "progress": 0.5},
-                {**base, "hash": "7", "save_path": "/video/tmp-inc"},
+                {**base, "hash": "6", "save_path": "/video/scratch", "progress": 0.5},
+                {**base, "hash": "7", "save_path": "/video/scratch"},
             ]
             check = collect.category_check(cfg, records, cats)
             by = {i["hash"]: i for i in check["issues"]}
@@ -585,7 +585,7 @@ class Categories(unittest.TestCase):
 
             cfg.actions = True
             live = [{"hash": A, "name": "a", "save_path": "/video/films/incoming", "category": "films"},
-                    {"hash": B, "name": "b", "save_path": "/video/tmp-inc", "content_path": "/video/tmp-inc/b"}]  # fmt: skip
+                    {"hash": B, "name": "b", "save_path": "/video/scratch", "content_path": "/video/scratch/b"}]  # fmt: skip
             qbt = FakeQbt(live, {})
             qbt.categories = lambda: cats
             qbt.set_category = lambda hashes, cat: qbt.calls.append(("category", hashes, cat))

@@ -48,7 +48,7 @@ SEEDBOX_VERSION=
 # Container user: empty = the SSH user's uid/gid (it must own the files).
 PUID=
 PGID=
-TZ=Europe/Paris
+TZ=Etc/UTC
 # Host path mounted read-only as /media: common parent of library and downloads.
 MEDIA_ROOT=/srv/media
 # Optional: cross-seed's config folder (holds cross-seed.db), mounted read-only.
