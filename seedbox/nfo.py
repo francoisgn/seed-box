@@ -73,7 +73,7 @@ def from_name(name):
         "year": parsed["year"],
         "language": _find(LANGUAGES, stem),
         "source": _find(SOURCES, stem),
-        # "-GROUP" at the end, when it is not a marker ("x264-LOST" yes, "Ultra-Fake" no: it needs markers before).
+        # "-GROUP" at the end, when it is not a marker ("x264-GRP" yes, "Ultra-Fake" no: it needs markers before).
         "group": group.group(1) if group and titles.looks_like_release(stem[: group.start()]) else "",
         "resolution": parsed["resolution"],
     }

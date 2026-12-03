@@ -370,7 +370,7 @@ class CrossSeed(unittest.TestCase):
 
         # The new folder does not exist yet: qBittorrent creates it.
         self.cfg.actions = True
-        qbt = FakeQbt([{"hash": A, "name": "Split", "save_path": "/video/films/archives"}], {})
+        qbt = FakeQbt([{"hash": A, "name": "Zorvex", "save_path": "/video/films/archives"}], {})
         actions.run(self.cfg, qbt, {"action": "move", "hashes": [A], "location": os.path.join(self.films, "films")})
         self.assertEqual(qbt.calls[-1], ("move", [A], "/video/films/films"))
         # Neither ".." nor a symlink inside the root leads out of it.
