@@ -112,27 +112,27 @@ csv_delimiter = ","             # ";" opens straight in Excel with a French loca
 # [upload.api.headers]
 # Authorization = "Bearer {passkey}"
 # [upload.api.probe]                 # optional GET: may the account use the API? (answer shown on the page)
-# path = "/api/v1/categories"
+# path = "/api/account"
 # [upload.api.submit]                # multipart POST
-# path = "/api/v1/uploads"
-# torrent_field = "torrent_file"
-# nfo_field = "nfo_file"
+# path = "/api/upload"
+# torrent_field = "torrent"
+# nfo_field = "nfo"
 # [upload.api.submit.fields]         # every other form field, as the tracker names it
-# category_id = "2100"
-# presentation_type = "html_auto"
+# category = "movies"
+# anonymous = "1"
 # [upload.api.answer]                # JSON keys of the answer ("a.b" for nested ones)
 # code = "code"
 # message = "message"
-# success = ["ACCEPTED", "ALREADY_ACCEPTED"]   # empty = any 2xx
-# review = ["DUPLICATE"]             # codes left for manual review, never retried
-# id = "torrent_id"
-# infohash = "info_hash"
-# candidates = "candidates"
+# success = ["OK"]                  # empty = any 2xx
+# review = ["EXISTS"]               # codes left for manual review, never retried
+# id = "id"
+# infohash = "hash"
+# candidates = "matches"
 # retry_status = [429]               # wait Retry-After, then try again
 # [upload.api.limits]
-# per_hour = 30
-# nfo_max_bytes = 65535
-# torrent_max_bytes = 3145728
+# per_hour = 20
+# nfo_max_bytes = 65536
+# torrent_max_bytes = 2097152
 
 [service]
 # `seedbox run` collects on schedule; at start only if never done, if the

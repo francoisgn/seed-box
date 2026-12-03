@@ -6,6 +6,10 @@
   the Plex call) and the folder scan finds names with spaces (`%20`, not
   `+`); without a terminal, the clip prompt stops with a message instead of
   a traceback.
+- Upload API: neutral fallback limits when `[upload.api.limits]` is not set
+  (20 uploads an hour, 64 KiB NFO, 2 MiB .torrent); set the tracker's own
+  values there. The `[upload.api]` example, the test fixtures and the
+  example time zone now use generic values.
 
 ## 2.6.3
 

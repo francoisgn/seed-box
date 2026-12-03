@@ -126,11 +126,11 @@ class PlexCall(unittest.TestCase):
         # A section refresh sends a "path" parameter: it must not clash with the endpoint.
         with mock.patch.object(disc, "request", return_value=(200, b"", {})) as req:
             disc.Plex("http://plex:32400", "tok").call(
-                "/library/sections/7/refresh", path="/media/physique/Some Film (1999)"
+                "/library/sections/7/refresh", path="/media/discs/Some Film (1999)"
             )
         url = req.call_args.args[0]
         self.assertTrue(url.startswith("http://plex:32400/library/sections/7/refresh?"))
-        self.assertIn("path=%2Fmedia%2Fphysique%2FSome%20Film%20%281999%29", url)
+        self.assertIn("path=%2Fmedia%2Fdiscs%2FSome%20Film%20%281999%29", url)
         self.assertIn("X-Plex-Token=tok", url)
 
 

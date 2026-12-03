@@ -274,11 +274,11 @@ class Pipeline(unittest.TestCase):
 
     def test_correlate_transient_downloads(self):
         entries, index = library.build(self.cfg)
-        self.cfg.transient_dir = "/tmp-inc"
+        self.cfg.transient_dir = "/scratch"
         qbt = FakeQbt(
             torrents=[
-                {"hash": "q", "name": "Queued", "progress": 0, "content_path": "/tmp-inc/partial/Queued.mkv"},
-                {"hash": "d", "name": "Done", "progress": 1, "content_path": "/tmp-inc/partial/Done.mkv"},
+                {"hash": "q", "name": "Queued", "progress": 0, "content_path": "/scratch/partial/Queued.mkv"},
+                {"hash": "d", "name": "Done", "progress": 1, "content_path": "/scratch/partial/Done.mkv"},
             ],
             trackers={},
             files={"q": ["Queued.mkv"], "d": ["Done.mkv"]},

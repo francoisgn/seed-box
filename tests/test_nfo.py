@@ -37,7 +37,7 @@ class Name(unittest.TestCase):
         self.assertEqual(
             (f["title"], f["year"], f["language"], f["group"]), ("Some Entry - Other Part", "2012", "", "")
         )
-        self.assertEqual(nfo.from_name("Spider-Man.2002.TRUEFRENCH.DVDRip.XviD-ABC.avi")["title"], "Spider-Man")
+        self.assertEqual(nfo.from_name("Ultra-Fake.2002.TRUEFRENCH.DVDRip.XviD-ABC.avi")["title"], "Ultra-Fake")
         self.assertEqual(nfo.from_name("Film.2019.VOSTFR.WEB-DL.1080p.x264-X")["source"], "WEB-DL")
         self.assertEqual(nfo.from_name("Film.2019.FRENCH.WEBRip.x264")["language"], "FRENCH")
 
