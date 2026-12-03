@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `seedbox disc add`: the Plex step no longer fails (`path` given twice to
+  the Plex call) and the folder scan finds names with spaces (`%20`, not
+  `+`); without a terminal, the clip prompt stops with a message instead of
+  a traceback.
+
 ## 2.6.3
 
 - Image: Python 3.15, base image pinned by digest, `apt-get upgrade` at build

@@ -262,11 +262,17 @@ class Plex:
     def __init__(self, url, tok):
         self.url, self.tok = url, tok
 
-    def call(self, path, method="GET", **params):
+    def call(self, endpoint, /, method="GET", **params):
+        # endpoint is positional-only: Plex has query parameters named "path" (section refresh).
+        # quote, not quote_plus: Plex reads "+" in a path literally.
         params["X-Plex-Token"] = self.tok
-        status, body, _ = request(f"{self.url}{path}?{urllib.parse.urlencode(params)}", method=method, timeout=120)
+        status, body, _ = request(
+            f"{self.url}{endpoint}?{urllib.parse.urlencode(params, quote_via=urllib.parse.quote)}",
+            method=method,
+            timeout=120,
+        )
         if status not in (200, 201, 204):
-            raise DiscError(f"Plex: HTTP {status} on {path}")
+            raise DiscError(f"Plex: HTTP {status} on {endpoint}")
         return ET.fromstring(body) if body.strip() else None
 
     def section_for(self, folder):
@@ -388,7 +394,10 @@ def cmd_add(s, args):
                     ui.info(f"{i}. {c['title']}  [{c['duration']}, {c['channel']}]  https://youtu.be/{c['id']}")
                 pick = 1
                 if not args.yes:
-                    answer = input(f"Clip to use [1-{len(found)}, Enter = 1, q = quit]: ").strip().lower()
+                    try:
+                        answer = input(f"Clip to use [1-{len(found)}, Enter = 1, q = quit]: ").strip().lower()
+                    except EOFError:
+                        raise DiscError("no terminal to pick a clip: give --yes, --url or --card") from None
                     if answer == "q":
                         return 1
                     pick = int(answer) if answer.isdigit() and 1 <= int(answer) <= len(found) else 1
