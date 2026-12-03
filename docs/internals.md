@@ -35,6 +35,12 @@ The pages are static HTML with the data embedded: they work as files
 (offline copy) and become live when served by `seedbox run`. Everything
 visual is computed client-side in `seedbox/web/app.js` from the snapshot.
 
+At start, `seedbox run` collects only when needed (`cli.startup_collection`):
+no previous snapshot, a missed scheduled run or interval, or a config change.
+The snapshot stores `config.fingerprint(cfg)`, a hash of every `Config` field
+except `config.FINGERPRINT_SKIP` (secrets, schedule, port, output, metrics,
+Plex and upload settings); a new field counts unless added to that set.
+
 ## Modules
 
 <picture>

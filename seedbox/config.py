@@ -6,6 +6,7 @@ Lookup order for the file: --config, $SEEDBOX_CONFIG, ./seedbox.toml,
 `<VAR>_FILE` convention (Docker secrets), e.g. SEEDBOX_QBT_PASSWORD_FILE.
 """
 
+import dataclasses
 import hashlib
 import json
 import os
@@ -376,15 +377,25 @@ def load(path=None):
     return cfg
 
 
+# Config fields that do not shape a collection, left out of the fingerprint: secrets, where and
+# when it runs, and features that read the snapshot without changing it. Every other field counts,
+# so a new key restarts a collection by default.
+FINGERPRINT_SKIP = frozenset(
+    {
+        "qbt_password", "prowlarr_api_key", "tmdb_api_key", "plex_token", "upload_passkey",
+        "output_dir", "csv_delimiter", "created_max", "schedule", "interval_hours", "port",
+        "metrics_interval", "metrics_days", "plex_url", "plex_data_dir",
+        "upload_tracker", "upload_api", "upload_send", "upload_nfo", "upload_roots",
+        "source", "warnings",
+    }
+)  # fmt: skip
+
+
 def fingerprint(cfg):
-    """Short hash of what shapes a collection (no secret, no schedule/output)."""
-    relevant = {
-        "roots": cfg.roots, "max_depth": cfg.max_depth, "skip_dirs": cfg.skip_dirs, "media_ext": cfg.media_ext,
-        "qbt_url": cfg.qbt_url, "qbt_username": cfg.qbt_username, "path_map": cfg.path_map,
-        "prowlarr_url": cfg.prowlarr_url, "tracker_aliases": cfg.tracker_aliases, "link_dirs": cfg.link_dirs,
-        "cross_seed_db": cfg.cross_seed_db,
-    }  # fmt: skip
-    return hashlib.sha256(json.dumps(relevant, sort_keys=True).encode()).hexdigest()[:12]
+    """Short hash of what shapes a collection: every Config field except FINGERPRINT_SKIP.
+    `seedbox run` compares it with the last snapshot's to decide whether to collect at startup."""
+    relevant = {f.name: getattr(cfg, f.name) for f in dataclasses.fields(cfg) if f.name not in FINGERPRINT_SKIP}
+    return hashlib.sha256(json.dumps(relevant, sort_keys=True, default=str).encode()).hexdigest()[:12]
 
 
 def map_path(cfg, path):

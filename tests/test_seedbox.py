@@ -1,4 +1,5 @@
 import contextlib
+import dataclasses
 import io
 import json
 import os
@@ -184,6 +185,33 @@ class StartupCollection(unittest.TestCase):
         self.snapshot(datetime(2026, 9, 30, 0, 0))
         self.assertFalse(self.decide(datetime(2026, 9, 30, 10, 0)))
         self.assertTrue(self.decide(datetime(2026, 10, 1, 0, 0)))
+
+    def test_fingerprint_follows_what_shapes_the_snapshot(self):
+        base = config.fingerprint(self.cfg)
+        changes = {
+            "tracker_colors": {"Tracker A": "blue"},
+            "link_category": "links",
+            "transient_dir": "/scratch",
+            "dead_partial_days": 99,
+            "actions": not self.cfg.actions,
+        }
+        for name, value in changes.items():
+            with self.subTest(name):
+                old = getattr(self.cfg, name)
+                setattr(self.cfg, name, value)
+                self.assertNotEqual(config.fingerprint(self.cfg), base)
+                setattr(self.cfg, name, old)
+        # Secrets, schedule and output never count (and never reach the hashed payload).
+        for name in ("qbt_password", "plex_token", "upload_passkey", "schedule", "port", "output_dir"):
+            with self.subTest(name):
+                old = getattr(self.cfg, name)
+                setattr(self.cfg, name, "changed")
+                self.assertEqual(config.fingerprint(self.cfg), base)
+                setattr(self.cfg, name, old)
+
+    def test_fingerprint_skip_names_real_fields(self):
+        names = {f.name for f in dataclasses.fields(config.Config)}
+        self.assertLessEqual(config.FINGERPRINT_SKIP, names)
 
 
 class SecretsFile(unittest.TestCase):

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `seedbox run` collects again after a restart when any setting that shapes
+  the snapshot changed (tracker colours, link category, transient folder,
+  dead-partial delay, actions were ignored); the first start after this
+  upgrade collects once.
+- Upload checks against a tracker other than `upload.tracker` keep that
+  tracker on the torrent found there (review record, inject job).
 - `seedbox disc add`: the Plex step no longer fails (`path` given twice to
   the Plex call) and the folder scan finds names with spaces (`%20`, not
   `+`); without a terminal, the clip prompt stops with a message instead of
