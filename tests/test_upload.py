@@ -227,7 +227,7 @@ class Api(Base):
 
 @mock.patch.object(nfo, "describe", lambda *a: DESCRIBED)
 class Flow(Base):
-    def fake_check(self, results, tmdb_found=({"id": 5, "title": "Some Film", "year": "2019"},)):
+    def fake_check(self, results, tmdb_found=({"id": 5, "title": "Some Film", "year": "2019"},), tracker=None):
         client = mock.Mock()
         client.search.side_effect = lambda q, i: results
         tracks = [{"@type": "Audio", "Language": "fr"}, {"@type": "Audio", "Language": "en"}]
@@ -238,7 +238,7 @@ class Flow(Base):
             mock.patch.object(upload.tmdb, "movie", return_value=IDENT),
             mock.patch.object(nfo, "run", return_value=(tracks, "")),
         ):  # fmt: skip
-            return upload.check(self.cfg, self.snapshot, 0), client
+            return upload.check(self.cfg, self.snapshot, 0, tracker), client
 
     def test_checks_kept_by_path_and_tracker(self):
         for n, e in enumerate(self.snapshot["entries"][1:], 1):
@@ -274,6 +274,18 @@ class Flow(Base):
             self.fake_check([{"title": "Some.Film.2019.2160p.x265-ABC", "size": SIZE * 9}])[0]["verdict"], "clear"
         )
         self.assertEqual(self.fake_check([OTHER_FILM], tmdb_found=())[0]["verdict"], "warn")  # TMDB knows no such film
+
+    def test_candidate_carries_the_checked_tracker(self):
+        # Checked against a tracker other than the upload one: the candidate is that tracker's torrent.
+        self.snapshot["summary"]["target_trackers"].append("tracker-c.example")
+        same = {
+            "title": "Some.Film.2019.MULTi.1080p.BluRay.x264-GRP.FRENCH",
+            "size": SIZE,
+            "downloadUrl": "http://p/dl/1",
+        }
+        result, _ = self.fake_check([same], tracker="tracker-c.example")
+        cid = result["matches"][0]["candidate"]
+        self.assertEqual(match._candidates[cid]["tracker"], "tracker-c.example")
 
     def test_keep_the_trackers_torrent_for_review(self):
         same = {

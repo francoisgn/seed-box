@@ -511,7 +511,7 @@ def check(cfg, snapshot, index, tracker=None):
                         "entry": int(index),
                         "url": r["downloadUrl"],
                         "title": found["title"],
-                        "tracker": cfg.upload_tracker,
+                        "tracker": tracker,
                     },
                 )
             matches.append(found)
