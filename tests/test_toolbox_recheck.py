@@ -6,7 +6,11 @@ import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SPEC = importlib.util.spec_from_file_location("recheck", os.path.join(HERE, "..", "toolbox", "upload", "recheck.py"))
+SCRIPT = os.path.join(HERE, "..", "toolbox", "upload", "recheck.py")
+if not os.path.isfile(SCRIPT):
+    # The image ships the tests but not toolbox/ (workstation tools).
+    raise unittest.SkipTest("toolbox/ not present")
+SPEC = importlib.util.spec_from_file_location("recheck", SCRIPT)
 recheck = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(recheck)
 
