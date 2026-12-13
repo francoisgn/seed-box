@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `toolbox/upload/recheck.py`: recheck an upload kit against a tracker right
+  before uploading; dupes already seeded there in qBittorrent, or found by
+  size through Prowlarr, are reported (or moved aside with `--move-to`).
 - `seedbox run` collects again after a restart when any setting that shapes
   the snapshot changed (tracker colours, link category, transient folder,
   dead-partial delay, actions were ignored); the first start after this

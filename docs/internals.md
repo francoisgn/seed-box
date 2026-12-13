@@ -271,6 +271,17 @@ host (ssh): fetch, encode, push, state in `state.tsv`/`STATUS`, resumable; the
 source is never modified. Not wired into
 `seedbox` yet (no category or dashboard action for re-encoded files).
 
+`upload/recheck.py` (Python, standard library) rechecks an upload kit right
+before an upload session: a kit `.torrent` whose total size, or all of whose
+video file sizes, belong to a torrent of the target tracker in qBittorrent
+(announce host or save path part) is a dupe; with `--prowlarr-indexer` it also
+searches the tracker by title and year (same size = dupe, same resolution
+within 10 % = warn, the remux case) and stops searching at the first refused
+query. Connection settings from the environment or the deployment config
+folder (`--seedbox-config`, default `~/.config/seedbox`: `deploy.conf`
+`*_CMD` secrets, `seedbox.toml` URLs). Read-only unless `--move-to`. Helpers tested in
+`tests/test_toolbox_recheck.py`.
+
 ### CI and supply chain
 
 - `ci.yml` (push to main, PRs, and called by `release.yml`): pre-commit (the
