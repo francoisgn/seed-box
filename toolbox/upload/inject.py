@@ -85,6 +85,10 @@ def parse_torrent(path):
         multi = True
     else:
         files, multi = [{"rel": name, "size": info[b"length"]}], False
+    for f in files:
+        parts = f["rel"].split("/")
+        if f["rel"].startswith("/") or any(x in ("", ".", "..") for x in parts) or "/" in name or name in (".", ".."):
+            raise ValueError(f"{path}: unsafe path in the torrent: {name}/{f['rel']}")
     return {
         "path": path,
         "data": data,
@@ -338,7 +342,12 @@ def main():
 
     rows, failed = [], 0
     for p in paths:
-        tor = parse_torrent(p)
+        try:
+            tor = parse_torrent(p)
+        except (ValueError, KeyError) as err:
+            rc.say("ko", f"{p}: {err}")
+            failed += 1
+            continue
         if find(qbt, tor["infohash"]):
             status, note = "ok", "already in qBittorrent"
         else:

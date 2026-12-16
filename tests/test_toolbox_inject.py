@@ -52,6 +52,16 @@ class ParseTorrent(unittest.TestCase):
         self.assertFalse(tor["multi"])
         self.assertEqual(tor["files"], [{"rel": "Film.mkv", "size": 5}])
 
+    def test_unsafe_path_refused(self):
+        info = {
+            b"name": b"Pack",
+            b"piece length": 16384,
+            b"pieces": b"",
+            b"files": [{b"length": 5, b"path": [b"..", b"escape.mkv"]}],
+        }
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(ValueError):
+            inject.parse_torrent(write_torrent(tmp, info))
+
 
 class Match(unittest.TestCase):
     def tor(self, *files):
