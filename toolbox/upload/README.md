@@ -47,3 +47,37 @@ query limit), after which the run stops searching. Searches are spaced by
 - Python 3 standard library only. Size matching cannot see a remux of the
   same video (other container, other size): the close-size warning is the
   hint, check those by hand.
+
+## `inject.py`: cross-seed a tracker's `.torrent` onto files already on disk
+
+For `.torrent` files fetched by hand from a tracker (a release it already has,
+or one it refused as a dupe of ours), when cross-seed has not injected them.
+
+```sh
+toolbox/upload/inject.py --tracker-dir TrackerName --ssh nas \
+  --host-map /video=/volume1/video "path/to/torrents"          # plan only
+toolbox/upload/inject.py ... --apply --tsv run.tsv "path/to/torrents"
+```
+
+- Matching: each file of 1 MiB or more against a complete file of the same
+  size in qBittorrent (library copies first); smaller files only with the same
+  name too. Every video file (> 100 MB) must match and the unmatched files
+  must stay under `--max-missing` (default 20 MiB), or the torrent is left alone
+  (`nomatch`). Already in qBittorrent (same infohash): `ok`, skipped.
+- `--apply`: hardlinks over ssh under `--link-root/--tracker-dir` (default
+  link root `/video/.cross-seed`, qBittorrent's path; `--host-map` turns it
+  into the host's path) in the torrent's own layout, an existing link reused
+  only if it is the same inode. Then the torrent is added stopped there
+  (category `--category`, default `cross-seed-link`, optional `--tag`,
+  original layout), rechecked, and started only when what is left is no more
+  than its unmatched files plus a boundary piece each (`seeding`/`started`);
+  otherwise it stays stopped (`stopped`). Nothing is copied, nothing in the
+  library is renamed.
+- `--fetch QUERY --prowlarr-indexer ID --fetch-dir DIR` downloads a release by
+  exact title (case, dots and spaces ignored) through Prowlarr first. The
+  tracker may refuse downloads for a while (HTTP 429): then fetch the
+  `.torrent` by hand.
+- Re-runnable: torrents already added are skipped. Exit 1 when one is not
+  seeding (`nomatch`, `stopped`, `ko`). Same connection settings as
+  `recheck.py`. `.torrent` files carry a passkey: keep them in a private
+  folder.
