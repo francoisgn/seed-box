@@ -9,7 +9,7 @@ settings from options or a config file built from a `*.example` template.
 | Folder | Purpose |
 |---|---|
 | [`video/`](video/README.md) | Inspect and re-encode videos: x265, 2160p to 1080p, drop audio/subtitle tracks |
-| [`upload/`](upload/README.md) | Recheck an upload kit against a tracker right before uploading (dupes seeded in qBittorrent or found through Prowlarr) |
+| [`upload/`](upload/README.md) | Recheck an upload kit against a tracker right before uploading (dupes seeded in qBittorrent or found through Prowlarr); cross-seed a tracker's `.torrent` onto files already on disk (hardlinks) |
 | `lib/ui.sh` | Shared coloured statuses (`ok`, `warn`, `ko`, `info`), off without a TTY or with `NO_COLOR` |
 
 ## Where things run

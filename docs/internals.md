@@ -282,6 +282,14 @@ folder (`--seedbox-config`, default `~/.config/seedbox`: `deploy.conf`
 `*_CMD` secrets, `seedbox.toml` URLs). Read-only unless `--move-to`. Helpers tested in
 `tests/test_toolbox_recheck.py`.
 
+`upload/inject.py` (same helpers, imported from `recheck.py`) cross-seeds
+hand-fetched tracker `.torrent` files: files matched by size against
+complete qBittorrent files (small ones by name too), hardlinked over ssh under
+the tracker's link folder in the torrent's layout, torrent added stopped,
+rechecked, started only when nothing but its unmatched small files is left.
+`--fetch` gets a release by exact title through Prowlarr. Plan only without
+`--apply`. Helpers tested in `tests/test_toolbox_inject.py`.
+
 ### CI and supply chain
 
 - `ci.yml` (push to main, PRs, and called by `release.yml`): pre-commit (the
@@ -335,6 +343,33 @@ Prowlarr list.
 Disable or delete the indexer in Prowlarr and remove it from cross-seed.
 A disabled indexer leaves the "everywhere" target; its torrents still in
 qBittorrent show as undeclared once the indexer is deleted.
+
+### Cross-seed tracker .torrent files fetched by hand
+
+Recurring: a tracker refuses an upload as a dupe of a release it has under
+another name ("download it and cross-seed it"), or the operator grabs a batch
+of `.torrent` files cross-seed has not injected (rate limits, `excludeOlder`).
+Workstation side, with `toolbox/upload/inject.py` (details in
+`toolbox/upload/README.md`):
+
+1. Put the `.torrent` files in one private folder (they carry the passkey).
+   A dupe named by the tracker can be fetched with `--fetch "<exact title>"
+   --prowlarr-indexer <id> --fetch-dir <folder>`; if the tracker answers
+   429 (download limit), download it by hand from its page instead.
+2. Plan: `inject.py --tracker-dir <link folder name> --ssh <nas> --host-map
+   <qbt prefix>=<host prefix> <folder>` (add `-v` to see each link). Every
+   torrent must say `plan`; `nomatch` = not the same files (other size): do
+   not inject, do not upload either.
+3. Apply: same command with `--apply --tsv run.tsv`, in the background for big
+   packs (the recheck reads every byte). Result per torrent: `seeding` /
+   `started` = done, `stopped` = recheck below 100 %, look at it in
+   qBittorrent before starting anything, `ok` = was already there.
+4. Re-run the same command after adding more files: present torrents are
+   skipped.
+
+Hardlinks land in the tracker's link folder (same filesystem as the library,
+no extra space); trackers with hit & run rules then need their minimum seeding
+time before any removal.
 
 ### Release
 
