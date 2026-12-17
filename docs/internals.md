@@ -319,11 +319,17 @@ rechecked, started only when nothing but its unmatched small files is left.
   portable shell, least-privilege workflows). `coderabbit-trigger.yml`
   posts that comment once when a PR to `main` becomes ready (opened
   ready, marked ready, reopened; never on later pushes, so ask again by
-  hand). It needs the secret `CODERABBIT_TRIGGER_TOKEN` (fine-grained
-  token of the owner, "Pull requests: write": CodeRabbit ignores a
-  comment from `github-actions[bot]`); without it the job only prints a
-  notice, with an expired or revoked one a warning: it never fails.
-  Drafts, forks and Dependabot PRs are skipped. Not a required check.
+  hand). It needs the secret `CODERABBIT_TRIGGER_TOKEN`: one
+  fine-grained token of the owner, shared by the owner's public
+  repositories that use the trigger ("Pull requests: read and write"
+  only; owner's keychain service `github-coderabbit-trigger`, and
+  KeePass), because CodeRabbit ignores a comment from
+  `github-actions[bot]`. Without it the job only prints a notice, with
+  an expired or revoked one a warning: it never fails. Drafts, forks
+  and Dependabot PRs are skipped. Not a required check. The free tier
+  allows about 1 review per hour (CodeRabbit's review footer): PRs that
+  become ready within the same hour are queued or skipped; ask again
+  later with `@coderabbitai review`.
 
 ## Runbooks
 
