@@ -316,7 +316,14 @@ rechecked, started only when nothing but its unmatched small files is left.
 - Reviews: CodeRabbit (GitHub App), on demand below 10 stars
   (`@coderabbitai review` comment, free OSS quota), configured by
   `.coderabbit.yaml` (repo rules: no real tracker names, stdlib only,
-  portable shell, least-privilege workflows).
+  portable shell, least-privilege workflows). `coderabbit-trigger.yml`
+  posts that comment once when a PR to `main` becomes ready (opened
+  ready, marked ready, reopened; never on later pushes, so ask again by
+  hand). It needs the secret `CODERABBIT_TRIGGER_TOKEN` (fine-grained
+  token of the owner, "Pull requests: write": CodeRabbit ignores a
+  comment from `github-actions[bot]`); without it the job only prints a
+  notice, with an expired or revoked one a warning: it never fails.
+  Drafts, forks and Dependabot PRs are skipped. Not a required check.
 
 ## Runbooks
 
