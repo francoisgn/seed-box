@@ -327,9 +327,10 @@ rechecked, started only when nothing but its unmatched small files is left.
   `github-actions[bot]`. Without it the job only prints a notice, with
   an expired or revoked one a warning: it never fails. Drafts, forks
   and Dependabot PRs are skipped. Not a required check. The free tier
-  allows about 1 review per hour (CodeRabbit's review footer): PRs that
-  become ready within the same hour are queued or skipped; ask again
-  later with `@coderabbitai review`.
+  allows about 1 review per hour (CodeRabbit's review footer): the
+  allowance, like the chat-message limit, is shared by all the owner's
+  repositories, and a request over it is dropped, not queued; ask again
+  with `@coderabbitai review` after the time CodeRabbit gives.
 
 ## Runbooks
 
