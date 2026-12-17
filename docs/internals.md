@@ -322,8 +322,8 @@ rechecked, started only when nothing but its unmatched small files is left.
   hand). It needs the secret `CODERABBIT_TRIGGER_TOKEN` (fine-grained
   token of the owner, "Pull requests: write": CodeRabbit ignores a
   comment from `github-actions[bot]`); without it the job only prints a
-  notice. Drafts, forks and Dependabot PRs are skipped. Not a required
-  check.
+  notice, with an expired or revoked one a warning: it never fails.
+  Drafts, forks and Dependabot PRs are skipped. Not a required check.
 
 ## Runbooks
 
