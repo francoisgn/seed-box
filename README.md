@@ -1,25 +1,47 @@
+<!-- readme:banner slot: docs/assets/header.png (2560x720) to be made, house-style §2. The mascot logo stays at seedbox/web/logo.svg. -->
+<!--
 <p align="center">
-  <img src="seedbox/web/logo.svg" width="280" alt="Clawd watering seeds that sprout in a row">
+  <img src="docs/assets/header.png" width="100%" alt="seed-box banner: the control plane between qBittorrent, Prowlarr and the media library">
 </p>
+-->
 
 <h1 align="center">seed-box</h1>
 
-<p align="center"><b>Seedbox control plane</b> for qBittorrent, cross-seed and Prowlarr</p>
+<p align="center">
+  <strong>Seedbox control plane for qBittorrent, cross-seed and Prowlarr: check your library is seeded on every tracker, fix the gaps in one click.</strong><br>
+  <sub>coverage per tracker · diagnosis and one-click fixes · release matching · live panels · Plex page · one container</sub>
+</p>
 
 <p align="center">
-  <a href="https://github.com/francoisgn/seed-box/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/francoisgn/seed-box/ci.yml?branch=main&amp;label=CI&amp;logo=githubactions&amp;logoColor=white"></a>
+  <a href="https://buymeacoffee.com/francoisgn"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&amp;logoColor=black"></a>
+</p>
+
+<p align="center"><sub>English &nbsp;|&nbsp; license <a href="LICENSE">PolyForm Strict 1.0.0</a></sub></p>
+
+<p align="center">
+  <a href="https://github.com/francoisgn/seed-box/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/francoisgn/seed-box/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/francoisgn/seed-box/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/francoisgn/seed-box?sort=semver"></a>
   <a href="https://github.com/francoisgn/seed-box/pkgs/container/seed-box"><img alt="Container image on ghcr.io" src="https://img.shields.io/badge/image-ghcr.io-2496ED?logo=docker&amp;logoColor=white"></a>
   <a href="https://github.com/francoisgn/seed-box/blob/main/pyproject.toml"><img alt="Python version" src="https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Ffrancoisgn%2Fseed-box%2Fmain%2Fpyproject.toml&amp;logo=python&amp;logoColor=white"></a>
-  <a href="LICENSE"><img alt="License: PolyForm Strict 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Strict%201.0.0-lightgrey"></a>
-  <a href="https://pre-commit.com"><img alt="pre-commit" src="https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit"></a>
+  <a href="LICENSE"><img alt="license PolyForm Strict 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Strict%201.0.0-lightgrey"></a>
+  <a href=".pre-commit-config.yaml"><img alt="pre-commit" src="https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit"></a>
   <a href="https://coderabbit.ai"><img alt="CodeRabbit reviews" src="https://img.shields.io/coderabbit/prs/github/francoisgn/seed-box?label=CodeRabbit%20reviews&amp;labelColor=171717&amp;color=FF570A"></a>
 </p>
+
+## TL;DR
+
+- 🟢 One dashboard that answers **is my library actually shared on my trackers, and are all my trackers fed?**, then fixes what is not through qBittorrent.
+- 🟢 Torrents are matched to library entries by inode, so an entry stays recognised after a rename or a move; standard library only, one container.
+- 🟠 The dashboard has no authentication: keep it on the LAN or behind a reverse proxy; actions are off unless enabled in `seedbox.toml`.
+- 🔴 Never deletes a library file: a removal only touches the torrent in qBittorrent.
 
 <p align="center">
   <img src="docs/assets/dashboard.png" width="900" alt="seedbox dashboard with demo data: coverage per tracker, library entries and their status">
 </p>
 
+In words: the dashboard lists the coverage per tracker, then the library entries with their status (seeded everywhere, partially, downloading, on disk and not seeded).
+
+> [!IMPORTANT]
 > **Intended use.** This project is an experiment, for personal use: managing
 > a personal media library whose content was legally acquired (discs and files
 > the owner bought or is entitled to keep). It is a set of technical tools and
@@ -34,7 +56,7 @@ duplicates, stopped torrents, failed cross-seed matches, torrents deleted by
 their tracker, unreadable files, releases hidden under another name, all
 applied through qBittorrent in one click.
 
-## How it fits together
+## How it works
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
@@ -83,9 +105,9 @@ one container.
 Details: [how it works](docs/how-it-works.md),
 [releases](docs/releases.md), [Plex](docs/plex.md).
 
-## Quick start (Docker Compose)
+## Quick start
 
-On the host running qBittorrent:
+With Docker Compose, on the host running qBittorrent:
 
 ```sh
 cp compose.example.yaml compose.yaml
@@ -128,6 +150,29 @@ container, and the details above: [installation](docs/installation.md) and
 
 All docs: [docs/README.md](docs/README.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 
+## Source map
+
+<!-- readme:begin sitemap -->
+```text
+seedbox/        — the Python package, standard library only: collect, match, status, report, dashboard, actions, create, make, plex
+tests/          — unit tests (python3 -m unittest discover -s tests)
+toolbox/        — workstation helpers: video inspection, re-encoding with ffmpeg, hand-fetched .torrent injection
+deploy/         — deploy.sh: remote host over SSH, upgrades, rollback
+docs/           — installation, deployment, configuration, how it works, releases, Plex, FAQ, internals, diagrams and their sources
+Dockerfile      — the container image
+compose.example.yaml  — Docker Compose template (copy to compose.yaml)
+seedbox.example.toml  — configuration template (copy to seedbox.toml)
+.env.example    — host values: version, PUID/PGID, TZ, paths
+pyproject.toml  — package metadata and Python version
+CLAUDE.md       — notes for coding agents
+CONTRIBUTING.md — how to contribute (permission to fork, checks, PR)
+SECURITY.md     — private vulnerability reporting
+CHANGELOG.md    — release notes
+LICENSE         — PolyForm Strict 1.0.0
+README.md       — this page
+```
+<!-- readme:end sitemap -->
+
 ## Development
 
 ```sh
@@ -137,6 +182,12 @@ python3 -m unittest discover -s tests -v
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and
 [SECURITY.md](SECURITY.md) to report a vulnerability privately.
+
+## Contributing
+
+Contributions are welcome: bug reports, ideas, new data sources, fixes. Forking to prepare an issue or a pull request
+is explicitly allowed by the licence; the rules (focused pull requests, no real tracker or release names, checks to run)
+are in [CONTRIBUTING.md](CONTRIBUTING.md). Report a vulnerability privately: [SECURITY.md](SECURITY.md).
 
 ## License
 
@@ -152,4 +203,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and
 
 If seedbox is useful to you, you can buy me a coffee:
 
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-francoisgn-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/francoisgn)
+<p align="center">
+  <a href="https://buymeacoffee.com/francoisgn"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&amp;logoColor=black"></a>
+</p>
