@@ -93,7 +93,9 @@ one container.
 - **Diagnosis and one-click fixes** through qBittorrent: duplicates, failed or
   never-finishing cross-seed matches, stopped torrents, wrong categories,
   torrents deleted by their tracker, unreadable files. A removal never deletes
-  a library file.
+  a library file: files go only for cross-seed links and temporary downloads
+  whose content no other torrent uses, and the orphan cleanup only touches the
+  cross-seed link folders.
 - **Release matching**: finds a release a tracker has under another name (TMDB
   titles, exact size), proves it by hashing pieces of the local file, then
   injects or renames.

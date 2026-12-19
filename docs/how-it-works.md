@@ -70,8 +70,9 @@ reduced to their domain and merged. The dashboard flags:
 
 Moves go through qBittorrent (`setLocation`), one at a time on its side, so
 torrents follow their files and cross-seed hardlinks stay valid. A removal
-never deletes a library file: files can only be deleted for cross-seed link
-torrents whose content no other torrent uses.
+never deletes a library file: files can only be deleted for cross-seed links
+and temporary downloads whose content no other torrent uses, and the orphan
+cleanup only touches the cross-seed link folders.
 
 Actions are off unless `[service] actions = true`; see
 [installation.md](installation.md#security) for how they are protected.
