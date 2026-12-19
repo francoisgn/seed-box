@@ -1,9 +1,11 @@
-<!-- readme:banner slot: docs/assets/header.png (2560x720) to be made, house-style §2. The mascot logo stays at seedbox/web/logo.svg. -->
-<!--
+<!-- readme:banner slot: docs/assets/header.png (2560x720) to be made, house-style §2; until then the logo stays on top.
 <p align="center">
   <img src="docs/assets/header.png" width="100%" alt="seed-box banner: the control plane between qBittorrent, Prowlarr and the media library">
 </p>
 -->
+<p align="center">
+  <img src="seedbox/web/logo.svg" width="120" alt="seed-box logo">
+</p>
 
 <h1 align="center">seed-box</h1>
 
@@ -33,7 +35,7 @@
 - 🟢 One dashboard that answers **is my library actually shared on my trackers, and are all my trackers fed?**, then fixes what is not through qBittorrent.
 - 🟢 Torrents are matched to library entries by inode, so an entry stays recognised after a rename or a move; standard library only, one container.
 - 🟠 The dashboard has no authentication: keep it on the LAN or behind a reverse proxy; actions are off unless enabled in `seedbox.toml`.
-- 🔴 Never deletes a library file: a removal only touches the torrent in qBittorrent.
+- 🔴 Never deletes a library file: a removal deletes files only for cross-seed links and temporary downloads whose content no other torrent uses, and the orphan cleanup only touches the cross-seed link folders.
 
 <p align="center">
   <img src="docs/assets/dashboard.png" width="900" alt="seedbox dashboard with demo data: coverage per tracker, library entries and their status">
