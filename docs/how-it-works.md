@@ -71,7 +71,7 @@ reduced to their domain and merged. The dashboard flags:
 Moves go through qBittorrent (`setLocation`), one at a time on its side, so
 torrents follow their files and cross-seed hardlinks stay valid. A removal deletes files only when the request asks for it. Then
 files are deleted only for a torrent in the cross-seed link category or whose content path has a
-link-folder name (such as `.cross-seed`) as one of its folders, or whose content sits under `transient_dir`, and
+link-folder name (such as `.cross-seed`) as any of its components, or whose content sits under `transient_dir`, and
 only when no torrent outside the removal has exactly the same content path (the check compares paths, not
 nested folders). A library file stays out of reach only if `transient_dir` and the library roots are kept apart
 (neither inside the other), no library folder is named like a link folder, and no library torrent is in the link

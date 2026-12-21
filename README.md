@@ -93,7 +93,7 @@ one container.
 - **Diagnosis and one-click fixes** through qBittorrent: duplicates, failed or
   never-finishing cross-seed matches, stopped torrents, wrong categories,
   torrents deleted by their tracker, unreadable files. A removal deletes
-  files only for a torrent in the link category or a link folder, or under
+  files only for a torrent in the link category or in a folder named like a link folder, or under
   `transient_dir`, when no torrent outside the removal has the same content
   path; the orphan
   cleanup only touches the cross-seed link folders (details in the
