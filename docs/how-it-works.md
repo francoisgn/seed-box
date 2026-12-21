@@ -69,11 +69,13 @@ reduced to their domain and merged. The dashboard flags:
 | Unreadable file | a media file nobody can read (mode 000): its torrents look fine until a peer asks, then fail with `file_open` | `seedbox check` lists them; `chmod a+r` |
 
 Moves go through qBittorrent (`setLocation`), one at a time on its side, so
-torrents follow their files and cross-seed hardlinks stay valid. On a removal, files are deleted only when a removal asks for it, and only for a torrent in the cross-seed link category or
-whose content sits in a link folder, or whose content sits under `transient_dir`, and when no other torrent has
-exactly the same content path (the check compares paths, not nested folders). Keep `transient_dir` outside the
-library roots and library torrents out of the link category: then a removal cannot reach a library file. The
-orphan cleanup only touches the cross-seed link folders.
+torrents follow their files and cross-seed hardlinks stay valid. A removal deletes files only when the request asks for it. Then
+files are deleted only for a torrent in the cross-seed link category or whose content path has a
+link-folder name (such as `.cross-seed`) as one of its folders, or whose content sits under `transient_dir`, and
+only when no torrent outside the removal has exactly the same content path (the check compares paths, not
+nested folders). A library file stays out of reach only if `transient_dir` and the library roots are kept apart
+(neither inside the other), no library folder is named like a link folder, and no library torrent is in the link
+category. The orphan cleanup only touches the cross-seed link folders.
 
 Actions are off unless `[service] actions = true`; see
 [installation.md](installation.md#security) for how they are protected.
