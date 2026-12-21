@@ -24,9 +24,14 @@ No. It is free and optional: without it, the title parsed from the file name
 is searched ([releases](releases.md#release-matching)).
 
 **Can seedbox delete my files?**
-A removal never deletes a library file: files can only be deleted for
-cross-seed link torrents whose content no other torrent uses. Actions are off
-unless `[service] actions = true`.
+Only through a removal action, and only when the request asks for it. Then
+files are deleted only for a torrent in the cross-seed link category or whose content path has a
+link-folder name (such as `.cross-seed`) as any of its components, or whose content sits under `transient_dir`, and
+only when no torrent outside the removal has exactly the same content path (the check compares paths, not
+nested folders). A library file stays out of reach only if `transient_dir` and the library roots are kept apart
+(neither inside the other), no library folder is named like a link folder, and no library torrent is in the link
+category. The orphan cleanup only touches the cross-seed link folders. Actions are off unless
+`[service] actions = true` (or `SEEDBOX_ACTIONS=true`).
 
 **Can I expose the dashboard on the internet?**
 It has no authentication: keep it on the LAN or behind a reverse proxy with
