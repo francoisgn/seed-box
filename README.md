@@ -34,8 +34,8 @@
 
 - 🟢 One dashboard that answers **is my library actually shared on my trackers, and are all my trackers fed?**, then fixes what is not through qBittorrent.
 - 🟢 Torrents are matched to library entries by inode, so an entry stays recognised after a rename or a move; standard library only, one container.
-- 🟠 The dashboard has no authentication: keep it on the LAN or behind a reverse proxy; actions are off unless enabled in `seedbox.toml`.
-- 🔴 Never deletes a library file: a removal deletes files only for cross-seed links and temporary downloads whose content no other torrent uses, and the orphan cleanup only touches the cross-seed link folders.
+- 🟠 The dashboard has no authentication: keep it on the LAN or behind a reverse proxy with authentication; actions are off unless enabled (`[service] actions = true` in `seedbox.toml` or `SEEDBOX_ACTIONS=true`).
+- 🔴 A removal deletes files only for a torrent in the cross-seed link category or a link folder, or under `transient_dir`, and only if no other torrent has the same content path: keep `transient_dir` outside the library and library torrents out of the link category.
 
 <p align="center">
   <img src="docs/assets/dashboard.png" width="900" alt="seedbox dashboard with demo data: coverage per tracker, library entries and their status">
@@ -92,10 +92,11 @@ one container.
   trackers hidden in `.torrent` files.
 - **Diagnosis and one-click fixes** through qBittorrent: duplicates, failed or
   never-finishing cross-seed matches, stopped torrents, wrong categories,
-  torrents deleted by their tracker, unreadable files. A removal never deletes
-  a library file: files go only for cross-seed links and temporary downloads
-  whose content no other torrent uses, and the orphan cleanup only touches the
-  cross-seed link folders.
+  torrents deleted by their tracker, unreadable files. A removal deletes
+  files only for a torrent in the link category or a link folder, or under
+  `transient_dir`, when no other torrent has the same content path; the orphan
+  cleanup only touches the cross-seed link folders (details in the
+  [FAQ](docs/faq.md)).
 - **Release matching**: finds a release a tracker has under another name (TMDB
   titles, exact size), proves it by hashing pieces of the local file, then
   injects or renames.
