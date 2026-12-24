@@ -299,6 +299,16 @@ rechecked, started only when nothing but its unmatched small files is left.
   zizmor, unit tests), unit tests on Python 3.11 (floor) and 3.13 on the
   runner, then the image build, a `--version` smoke test and the unit tests
   inside the image (its exact Python and MediaInfo).
+- Documentation-only pull requests: `tests`, `image` and `trivy` still run
+  and report their required checks, but skip their heavy steps when
+  `.github/scripts/docs_only.py` answers `docs_only=true`; `pre-commit`
+  (unit tests included) always runs. Documentation is `docs/**` and any
+  `*.md` outside `seedbox/` (copied into the image) and `tests/`; `LICENSE`
+  is not (copied too). One other file, an empty or unreadable diff, or any
+  event but `pull_request` runs everything. Pushes to `main` never skip: a
+  newer push replaces a queued CI run, so a docs push could hide untested
+  code, and code scanning compares PRs with the scan of `main`. When a test
+  or the Dockerfile starts reading a documentation file, change `is_doc`.
 - `release.yml`: a tag runs `ci.yml` first; no image is published if it
   fails. Permissions are granted per job (none at the top).
 - `scan.yml`: Trivy, daily and on every push/PR. Job `trivy` scans the image

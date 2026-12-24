@@ -14,6 +14,9 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# A pull request that only changes documentation skips the heavy steps of
+# `tests` and `image`, never the jobs: their checks are required by name. The
+# rule is in .github/scripts/docs_only.py, shared with scan.yml.
 # Actions are pinned by commit SHA (Dependabot keeps SHA and comment in sync).
 jobs:
   pre-commit:
@@ -38,10 +41,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Documentation only?
+        id: changes
+        run: python3 .github/scripts/docs_only.py
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        if: steps.changes.outputs.docs_only != 'true'
         with:
           python-version: ${{ matrix.python }}
       - name: Unit tests
+        if: steps.changes.outputs.docs_only != 'true'
         run: python -m unittest discover -s tests -v
 
   image:
@@ -50,8 +59,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Documentation only?
+        id: changes
+        run: python3 .github/scripts/docs_only.py
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+        if: steps.changes.outputs.docs_only != 'true'
       - name: Build (no push)
+        if: steps.changes.outputs.docs_only != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
@@ -59,9 +74,11 @@ jobs:
           load: true
           tags: seedbox:ci
       - name: Smoke test
+        if: steps.changes.outputs.docs_only != 'true'
         run: docker run --rm seedbox:ci --version
       # Same tests on the exact Python and MediaInfo the image ships.
       - name: Unit tests inside the image
+        if: steps.changes.outputs.docs_only != 'true'
         run: >-
           docker run --rm -v "$PWD/tests:/app/tests:ro" -w /app
           -e PYTHONDONTWRITEBYTECODE=1 --entrypoint python seedbox:ci
