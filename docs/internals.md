@@ -12,8 +12,8 @@ deployment in [deployment.md](deployment.md).
 ## Data flow
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
-  <img alt="seedbox architecture" src="assets/architecture.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/architecture-dark.svg">
+  <img alt="What seedbox is made of: repository folders, workflows and image, then the modules inside the container and the services they talk to" src="diagrams/architecture.svg">
 </picture>
 
 ```
@@ -48,10 +48,12 @@ Plex and upload settings); a new field counts unless added to that set.
   <img alt="seedbox/ module map: cli dispatches to output, collection, live and write actions, release tools and workstation commands; API clients and foundation modules below" src="assets/modules.svg">
 </picture>
 
-Diagrams, dashboard screenshot and social preview are generated: sources and
-commands in [assets/src/README.md](assets/src/README.md). Regenerate the
-module map in the same commit as a new module or a changed import between
-modules.
+The module map, the dashboard screenshot and the social preview are generated:
+sources and commands in [assets/src/README.md](assets/src/README.md).
+Regenerate the module map in the same commit as a new module or a changed
+import between modules. The two README diagrams (functional and architecture)
+are generated too, from [diagrams/](diagrams/README.md), which says which code
+each one follows: update them in the same commit as that code.
 
 | Module | Role |
 |---|---|

@@ -25,4 +25,5 @@ start.
 | [../CHANGELOG.md](../CHANGELOG.md) | release notes |
 | [../toolbox/README.md](../toolbox/README.md) | workstation helpers (video inspection, re-encoding) |
 
-Images used by the docs live in [assets/](assets/).
+The functional and architecture diagrams and their sources live in
+[diagrams/](diagrams/README.md), the other images in [assets/](assets/).

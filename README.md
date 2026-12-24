@@ -61,9 +61,20 @@ applied through qBittorrent in one click.
 ## How it works
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
-  <img alt="seedbox architecture: the container reads qBittorrent, Prowlarr, the cross-seed database and the media disks, writes a snapshot and static pages, and acts on qBittorrent" src="docs/assets/architecture.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/functional-dark.svg">
+  <img alt="How a library gets seeded on every tracker: seedbox collects from the media folders, qBittorrent and Prowlarr, shows the coverage in a dashboard, and, if actions are switched on, you fix a torrent, find it under another name or share it where it is missing; qBittorrent applies the change and seeds" src="docs/diagrams/functional.svg">
 </picture>
+
+1. **Collect**, on schedule or on demand: seedbox reads the media folders, qBittorrent and Prowlarr, and matches
+   torrents to library files by inode.
+2. **Dashboard**: you see in a browser the coverage per tracker, the problems and the fixes offered.
+3. **Choose a fix**, if actions are switched on (off by default: the dashboard then only reads):
+   - *fix a torrent* (move, recheck, start, strip trackers, remove): the server validates the request again;
+   - *find it under another name*: a release of the same size on a tracker, proved by hashing pieces of the local file;
+   - *share it where it is missing*: seedbox makes the `.torrent` and the `.nfo`; it sends them through an upload API
+     only when sending is switched on too, and after a search of that tracker.
+4. **qBittorrent applies the change** and seeds on your trackers; the next collection shows the result. One exception:
+   seedbox itself deletes orphan files in the cross-seed link folders.
 
 It bridges three sources that do not talk to each other:
 
@@ -81,6 +92,25 @@ recognised after being renamed or moved.
 Output: a self-contained HTML dashboard, a CSV inventory, CSV history (one line
 per run, overall and per tracker) and a JSON snapshot. Standard library only,
 one container.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.svg">
+  <img alt="What seedbox is made of: the Python package, Dockerfile and tests go through the workflows to an image on ghcr.io; deploy.sh installs it over SSH; in the container, cli.py drives the collector, the pages, the actions and the release tools, which talk to the media folders, qBittorrent, Prowlarr and optional services" src="docs/diagrams/architecture.svg">
+</picture>
+
+| Part | Role | Talks to |
+|---|---|---|
+| `seedbox/`, `Dockerfile`, `tests/` | the Python package, its image and its tests | the workflows |
+| `.github/workflows/` | tests, image scan; a version tag publishes the image | ghcr.io |
+| `deploy/deploy.sh` and the `*.example` templates | installs the compose file, config and secrets, then pulls the image | your Docker host, over SSH |
+| `toolbox/`, `seedbox make`, `seedbox disc` | helpers that run outside the service | depends on the tool |
+| `cli.py`, `status.py`, `metrics.py`, `plex.py` | web server, API, live panels, collection schedule | qBittorrent, Plex *(optional)* |
+| `collect.py`, `library.py` | reads the sources, matches torrents and files by inode | media folders, qBittorrent, Prowlarr and cross-seed's database *(optional)* |
+| `report.py`, `dashboard.py`, `web/` | snapshot, histories and pages, written to `/data` | |
+| `actions.py` | validates each change, keeps the list of jobs | qBittorrent, Prowlarr, the `.cross-seed` link folder |
+| `match.py`, `create.py`, `upload.py` | release tools | media folders, qBittorrent, Prowlarr, TMDB and a tracker's upload API *(optional)* |
+
+The container mounts the media folders read-only, except the `.cross-seed` link folder.
 
 ## Features
 

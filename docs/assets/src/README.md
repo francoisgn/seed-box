@@ -1,12 +1,17 @@
-# Diagram sources
+# Image sources
 
-`architecture*.svg` and `modules*.svg` (light and dark) in `docs/assets/` are
-generated from code, Excalidraw style:
+The two README diagrams (functional and architecture) have their own sources
+in [docs/diagrams/](../../diagrams/README.md).
 
-- `gen.py OUTDIR`: layout as code, writes `architecture.excalidraw`,
-  `modules.excalidraw` and their `-dark` variants. The two light `.excalidraw`
-  files are kept here: they open at excalidraw.com for a quick edit (but the
-  next `gen.py` run overwrites hand edits: change `gen.py` instead).
+## Module map
+
+`modules*.svg` (light and dark) in `docs/assets/` are generated from code,
+Excalidraw style:
+
+- `gen.py OUTDIR`: layout as code, writes `modules.excalidraw` and its `-dark`
+  variant. The light `.excalidraw` file is kept here: it opens at
+  excalidraw.com for a quick edit (but the next `gen.py` run overwrites hand
+  edits: change `gen.py` instead).
 - `render.py OUTDIR NAME...`: exports each `.excalidraw` to `.svg` and a 2x
   `.png` through headless Chrome. It needs, next to it and not committed:
   `react.production.min.js`, `react-dom.production.min.js` (React 18),
@@ -15,7 +20,7 @@ generated from code, Excalidraw style:
 
 ```sh
 out=$(mktemp -d)
-python3 gen.py "$out" && python3 render.py "$out" architecture architecture-dark modules modules-dark
+python3 gen.py "$out" && python3 render.py "$out" modules modules-dark
 cp "$out"/*.svg ..
 ```
 

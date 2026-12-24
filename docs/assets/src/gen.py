@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build the two seedbox diagrams as .excalidraw files (light + dark).
+"""Build the module map as .excalidraw files (light + dark).
 
 Usage: python3 gen.py OUTDIR
-Writes architecture.excalidraw, architecture-dark.excalidraw,
-modules.excalidraw, modules-dark.excalidraw.
+Writes modules.excalidraw and modules-dark.excalidraw. The two README diagrams
+have their own generator in docs/diagrams/.
 """
 
 import json
@@ -165,83 +165,6 @@ class Scene:
         }
 
 
-def architecture(dark):
-    s = Scene(dark)
-    s.text(40, 24, "seedbox: system context", size=28)
-
-    cfg = s.box(320, 70, 250, 70, "seedbox.toml\n+ env / *_FILE secrets", fill="gray", dashed=True)
-    user = s.box(40, 250, 200, 90, "Browser (LAN)\ndashboard user", fill="blue", ellipse=True)
-    plex = s.box(40, 520, 200, 80, "Plex\n(read-only)", fill="gray")
-    ws = s.box(
-        40, 650, 220, 90, "Workstation, no config\nseedbox make / disc\ntoolbox/", fill="gray", dashed=True, size=15
-    )
-
-    cont = s.frame(300, 190, 660, 450, "seedbox container (seedbox run)")
-    srv = s.box(320, 250, 250, 80, "HTTP server\npages · live + write API", fill="blue")
-    out = s.box(
-        320,
-        370,
-        250,
-        100,
-        "output folder\nsnapshot.json · CSV histories\nindex / library / plex.html",
-        fill="teal",
-        size=15,
-    )
-    pan = s.box(320, 510, 250, 100, "side panels\nstatus · metrics · plex", fill="gray")
-    act = s.box(690, 250, 250, 80, "write actions\n(LAN only, jobs)", fill="red")
-    col = s.box(690, 370, 250, 100, "collector\nschedule or Collect now\ncorrelate · diagnose", fill="green")
-    rel = s.box(690, 510, 250, 100, "release tools\nmatch · create\ncheck · upload", fill="violet")
-
-    qbt = s.box(1080, 210, 240, 120, "qBittorrent\nWeb API v2", fill="yellow")
-    xs = s.box(1080, 370, 240, 80, "cross-seed\n(cross-seed.db)", fill="yellow")
-    prw = s.box(1080, 490, 240, 100, "Prowlarr\nindexers =\ndeclared trackers", fill="yellow")
-    tmdb = s.box(1080, 630, 240, 60, "TMDB  (titles)", fill="gray")
-    trk = s.box(1420, 210, 220, 410, "Private trackers\n\nTracker A\nTracker B\nTracker C\n...", fill="orange")
-
-    s.box(300, 760, 1340, 180, fill="none", dashed=True, stroke=s.pal["muted"])
-    s.text(314, 900, "Media disks: library mounted read-only in seedbox", size=20, color=s.pal["muted"])
-    lib = s.box(330, 800, 440, 80, "library/Movies/Some.Entry/file.mkv", fill="gray", size=15)
-    lnk = s.box(900, 800, 420, 80, ".cross-seed/tracker-a/Other.Name/x.mkv\n(link folder)", fill="gray", size=15)
-
-    # config, user, plex, workstation
-    s.arrow([(445, 140), (445, 190)], "load + validate", 455, 152, start=cfg, end=cont)
-    s.arrow([(240, 295), (320, 290)], "pages,\n/api", 250, 245, start=user, end=srv)
-    s.arrow([(320, 560), (240, 560)], "reads", 252, 566, start=pan, end=plex)
-    s.arrow([(140, 650), (140, 600)], "disc: clips,\nssh copy, tags", 150, 606, start=ws, end=plex)
-    # inside the container
-    s.arrow([(445, 330), (445, 370)], "serves", 455, 340, start=srv, end=out)
-    s.arrow([(570, 290), (690, 290)], "POST\n/api/action", 590, 250, start=srv, end=act)
-    s.arrow([(690, 420), (570, 420)], "snapshot\n+ pages", 590, 378, start=col, end=out)
-    # collector -> services
-    s.arrow([(940, 385), (1080, 315)], "torrents\n+ files", 1005, 368, start=col, end=qbt)
-    s.arrow([(940, 420), (1080, 410)], "reads a copy", 970, 418, start=col, end=xs)
-    s.arrow([(940, 455), (1080, 520)], "indexers", 1000, 452, start=col, end=prw)
-    s.arrow([(940, 280), (1080, 280)], "move · recheck\ninject · strip", 955, 240, start=act, end=qbt)
-    s.arrow([(940, 560), (1080, 560)], "search", 985, 538, start=rel, end=prw)
-    s.arrow([(940, 600), (1080, 655)], "titles", 975, 628, start=rel, end=tmdb)
-    # services among themselves
-    s.arrow([(1200, 370), (1200, 330)], "injects", 1210, 338, start=xs, end=qbt)
-    s.arrow([(1200, 450), (1200, 490)], "Torznab", 1210, 458, start=xs, end=prw)
-    s.arrow([(1320, 540), (1420, 540)], "search", 1340, 515, start=prw, end=trk)
-    s.arrow([(1320, 260), (1420, 260)], "announce\n+ seed", 1335, 216, both=True, start=qbt, end=trk)
-    # upload path, below the services
-    s.arrow(
-        [(815, 610), (815, 725), (1530, 725), (1530, 620)],
-        "upload (API described in config)",
-        1000,
-        732,
-        start=rel,
-        end=trk,
-    )
-    # filesystem
-    s.arrow([(690, 455), (630, 455), (630, 800)], "stat files\n-> (dev, ino)\nindex", 640, 650, start=col, end=lib)
-    s.arrow(
-        [(1320, 300), (1370, 300), (1370, 840), (1320, 840)], "seeds the\nlinked files", 1378, 640, start=qbt, end=lnk
-    )
-    s.arrow([(770, 840), (900, 840)], "same inode\n(hardlink)", 790, 798, both=True, dashed=True, start=lib, end=lnk)
-    return s.doc()
-
-
 def modules(dark):
     s = Scene(dark)
     s.text(40, 20, "seedbox/ package: module map", size=28)
@@ -371,10 +294,9 @@ def modules(dark):
 
 def main():
     out = sys.argv[1]
-    for name, fn in (("architecture", architecture), ("modules", modules)):
-        for dark, suffix in ((False, ""), (True, "-dark")):
-            with open(f"{out}/{name}{suffix}.excalidraw", "w") as f:
-                json.dump(fn(dark), f, indent=1)
+    for dark, suffix in ((False, ""), (True, "-dark")):
+        with open(f"{out}/modules{suffix}.excalidraw", "w") as f:
+            json.dump(modules(dark), f, indent=1)
 
 
 if __name__ == "__main__":
