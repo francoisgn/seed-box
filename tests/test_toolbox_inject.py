@@ -100,5 +100,45 @@ class Paths(unittest.TestCase):
         self.assertIn("mkdir -p -- /d/TrackerB", script)
 
 
+class Library(unittest.TestCase):
+    M = [("/video", "/volume1/video")]
+
+    def test_qbt_path_inverts_host_path(self):
+        self.assertEqual(inject.qbt_path("/volume1/video/films/a b.mkv", self.M), "/video/films/a b.mkv")
+        self.assertEqual(inject.qbt_path("/volume1/videos/x", self.M), "/volume1/videos/x")
+        p = "/video/films/x.mkv"
+        self.assertEqual(inject.qbt_path(inject.host_path(p, self.M), self.M), p)
+
+    def test_parse_listing(self):
+        raw = f"{300 * MB}\t/volume1/video/films/Film\tname.mkv\0{2 * MB}\t/volume1/video/films/b.srt\0bad\0"
+        self.assertEqual(
+            inject.parse_listing(raw, self.M),
+            {300 * MB: ["/video/films/Film\tname.mkv"], 2 * MB: ["/video/films/b.srt"]},
+        )
+
+    def test_library_script(self):
+        script = inject.library_script(["/volume1/video/my films"])
+        self.assertTrue(script.startswith("set -e\n"))
+        self.assertIn("find '/volume1/video/my films' ", script)
+        self.assertIn("#recycle", script)
+        self.assertIn(f"-size +{inject.MIN_SIZE_MATCH - 1}c", script)
+
+    def test_add_library_after_qbt_files(self):
+        index = {300 * MB: ["/video/.cross-seed/TrackerA/Film.mkv"]}
+        listing = {
+            300 * MB: ["/video/films/Film.mkv", "/video/.cross-seed/TrackerA/Film.mkv"],
+            400 * MB: ["/video/films/Other.mkv"],
+        }
+        inject.add_library(index, listing, "/video/.cross-seed")
+        self.assertEqual(index[300 * MB], ["/video/.cross-seed/TrackerA/Film.mkv", "/video/films/Film.mkv"])
+        self.assertEqual(index[400 * MB], ["/video/films/Other.mkv"])
+
+    def test_library_file_makes_a_plan(self):
+        index = {}
+        inject.add_library(index, {300 * MB: ["/video/films/Film.mkv"]}, "/video/.cross-seed")
+        status, _, links, _ = inject.match({"files": [{"rel": "Film.mkv", "size": 300 * MB}]}, index, 0)
+        self.assertEqual((status, links), ("plan", [("/video/films/Film.mkv", "Film.mkv")]))
+
+
 if __name__ == "__main__":
     unittest.main()
