@@ -101,6 +101,8 @@ def _read(db, aliases, indexer_keys):
                 "retry_after": i["retry_after"],
             }
             for i in indexers.values()
+            # cross-seed keeps an indexer removed from its config, inactive: not one it uses.
+            if i["active"]
         ],
         "searchees": searchees,
     }
