@@ -544,7 +544,7 @@ function renderOverview() {
     chip.title = (i.name || i.key) + ': ' + (i.status || 'OK') + (i.retry_after ? ', retry after ' + new Date(i.retry_after).toLocaleString() : '');
     list.appendChild(chip);
   });
-  if (!list.firstChild) list.appendChild(el('span', {'class': 'foot', text: 'cross-seed database not mounted'}));
+  if (!list.firstChild) list.appendChild(el('span', {'class': 'foot', text: D.cross_seed ? 'no active indexer' : 'cross-seed database not mounted'}));
   ix.appendChild(list);
   ix.appendChild(el('div', {'class': 'foot', style: 'margin-top:8px', text: 'Rate limited: searches on hold until the retry time; the status only changes when cross-seed queries again'}));
 
