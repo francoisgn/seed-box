@@ -332,7 +332,8 @@ class CrossSeed(unittest.TestCase):
             CREATE TABLE decision (id integer primary key, searchee_id integer, guid text, info_hash text, decision text,
                 first_seen integer, last_seen integer);
             CREATE TABLE data (path text primary key, title text);
-            INSERT INTO indexer VALUES (1, 'Alpha', 'http://p/1/api', 1, 'OK'), (2, 'Beta', 'http://p/2/api', 1, 'RATE_LIMITED');
+            INSERT INTO indexer VALUES (1, 'Alpha', 'http://p/1/api', 1, 'OK'), (2, 'Beta', 'http://p/2/api', 1, 'RATE_LIMITED'),
+                (3, 'Gamma', 'http://p/3/api', 0, 'RATE_LIMITED');
             INSERT INTO searchee VALUES (1, 'Zorvex.2017.mkv', null, null), (2, 'Other.2018.mkv', null, null);
             INSERT INTO timestamp VALUES (1, 1, 1, 1000), (1, 2, 1, 2000), (2, 1, 1, 3000);
             INSERT INTO decision VALUES (1, 2, 'https://beta.example/api/torrents/x/download?apikey=SECRET', 'h', 'PARTIAL_SIZE_MISMATCH', 1, 1);
@@ -367,6 +368,8 @@ class CrossSeed(unittest.TestCase):
         collect.search_status(self.cfg, [other], xs, {"alpha.example", "beta.example"})
         self.assertEqual(other.search_state, "other_release")
         self.assertEqual([i["status"] for i in xs["indexers"]], ["OK", "RATE_LIMITED"])
+        # An indexer removed from the cross-seed config stays in its database, inactive: not listed.
+        self.assertEqual([i["name"] for i in xs["indexers"]], ["Alpha", "Beta"])
 
         # The new folder does not exist yet: qBittorrent creates it.
         self.cfg.actions = True

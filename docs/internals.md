@@ -204,7 +204,10 @@ script to run on the NAS instead.
 
 `crossseed.read` copies `cross-seed.db` (+ WAL) and reads indexers, rate
 limits, and per content and tracker the last search and decision. Decision
-URLs carry API keys: reduced to their domain on read.
+URLs carry API keys: reduced to their domain on read. An indexer removed
+from the cross-seed config stays in its database, inactive (with its last
+status): it is left out of the indexers list, so neither the dashboard chip
+nor the rate-limit warning shows it.
 
 ### Release matching, creation, checks, upload
 
@@ -369,6 +372,24 @@ Prowlarr list.
 Disable or delete the indexer in Prowlarr and remove it from cross-seed.
 A disabled indexer leaves the "everywhere" target; its torrents still in
 qBittorrent show as undeclared once the indexer is deleted.
+
+To retire it for good:
+
+1. cross-seed first, so its inject job cannot add a torrent back meanwhile:
+   remove the Torznab URL (and its `blockList` hashes) from `config.js`,
+   and its saved `.torrent` files (`[<type>][<indexer>]…`) from
+   `cross-seeds/`: the inject job retries them every run. Restart, check
+   "Your configuration is valid!".
+2. Inventory its torrents (tracker URL via `torrents/trackers` per hash:
+   stopped torrents report no `tracker`) and, per file, inode and link count.
+   A torrent of another tracker may be saved in its link folder: leave it.
+   A torrent that also announces to another tracker: remove only the
+   retired tracker's URL from it, do not delete it.
+3. Delete the other torrents with `deleteFiles=false` (link folder files
+   share inodes with the library), then remove by hand only the files under
+   its link folder that no remaining torrent uses, then the empty folders.
+4. Delete the indexer in Prowlarr. Default colours follow Prowlarr id order:
+   pin the others in `[trackers.colors]` to keep theirs.
 
 ### Cross-seed tracker .torrent files fetched by hand
 

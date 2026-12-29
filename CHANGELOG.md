@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- cross-seed indexers removed from its config (kept inactive in its database)
+  no longer show in the cross-seed indexers tile nor raise a rate-limit
+  warning. Runbook: retiring a tracker for good.
 - `toolbox/upload/recheck.py`: recheck an upload kit against a tracker right
   before uploading; dupes already seeded there in qBittorrent, or found by
   size through Prowlarr, are reported (or moved aside with `--move-to`).
