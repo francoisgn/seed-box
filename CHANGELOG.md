@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.7.0
+
 - cross-seed indexers removed from its config (kept inactive in its database)
   no longer show in the cross-seed indexers tile nor raise a rate-limit
   warning. Runbook: retiring a tracker for good.
