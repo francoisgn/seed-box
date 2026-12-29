@@ -17,6 +17,11 @@ For each .torrent (files or folders given, plus any fetched with --fetch):
 Without --apply nothing is written (plan only). Existing links are reused when
 they are the same inode as the source, never overwritten otherwise.
 
+--library-dir DIR (repeatable, qBittorrent's path) also matches files on disk
+under DIR that no torrent covers (e.g. once the only torrent seeding a library
+file was removed): listed over ssh, same size rules, qBittorrent's files
+first. Their content is unproven until the recheck, which still decides.
+
 --fetch QUERY (repeatable) searches Prowlarr's --prowlarr-indexer for a release
 whose title is exactly QUERY (case and dots/spaces ignored) and saves its
 .torrent in --fetch-dir before the run: for a release the tracker says it
@@ -26,7 +31,7 @@ Paths: qBittorrent's paths (as it reports them) are turned into host paths
 for ssh with --host-map QBT_PREFIX=HOST_PREFIX.
 
 Usage: inject.py --tracker-dir NAME --ssh HOST [--host-map A=B] [--link-root DIR]
-                 [--category C] [--tag T] [--max-missing BYTES]
+                 [--category C] [--tag T] [--max-missing BYTES] [--library-dir DIR]
                  [--fetch QUERY --prowlarr-indexer ID --fetch-dir DIR]
                  [--apply] [-v] [--tsv FILE] [TORRENT_OR_DIR ...]
 
@@ -123,10 +128,51 @@ def size_index(qbt, link_root):
                 continue
             full = os.path.join(t["save_path"], f["name"])
             index.setdefault(f["size"], []).append(full)
-    for paths in index.values():
-        uniq = sorted(set(paths), key=lambda p: (p.startswith(link_root), len(p)))
-        paths[:] = uniq
+    order_index(index, link_root)
     return index
+
+
+def order_index(index, link_root):
+    for paths in index.values():
+        paths[:] = sorted(set(paths), key=lambda p: (p.startswith(link_root), len(p)))
+
+
+def qbt_path(path, host_map):
+    """Inverse of host_path: a host path back to qBittorrent's view."""
+    for qbt_prefix, host_prefix in host_map:
+        if path == host_prefix or path.startswith(host_prefix.rstrip("/") + "/"):
+            return qbt_prefix + path[len(host_prefix) :]
+    return path
+
+
+def library_script(dirs):
+    """POSIX sh + GNU find: 'size<TAB>path<NUL>' for every file of 1 MiB or more, NAS trash/metadata skipped."""
+    lines = ["set -e"]
+    for d in dirs:
+        q = shlex.quote(d)
+        lines.append(
+            f"find {q} \\( -name '#recycle' -o -name '@eaDir' \\) -prune -o "
+            f"-type f -size +{MIN_SIZE_MATCH - 1}c -printf '%s\\t%p\\0'"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def parse_listing(raw, host_map):
+    """size -> [qBittorrent paths] from library_script's output."""
+    out = {}
+    for entry in raw.split("\0"):
+        size, sep, path = entry.partition("\t")
+        if sep and size.isdigit():
+            out.setdefault(int(size), []).append(qbt_path(path, host_map))
+    return out
+
+
+def add_library(index, listing, link_root):
+    """Library files go after qBittorrent's files of the same size (those are known complete)."""
+    for size, paths in listing.items():
+        known = index.setdefault(size, [])
+        extra = sorted({p for p in paths if p not in known}, key=lambda p: (p.startswith(link_root), len(p)))
+        known += extra
 
 
 def norm_name(name):
@@ -180,6 +226,7 @@ def run_ssh(host, script):
     done = subprocess.run(["ssh", host, "sh -s"], input=script, capture_output=True, text=True)
     if done.returncode:
         raise RuntimeError(f"ssh {host}: exit {done.returncode}: {done.stderr.strip()[:300]}")
+    return done.stdout
 
 
 # --- qBittorrent writes -------------------------------------------------------------
@@ -316,6 +363,9 @@ def main():
     ap.add_argument("--tag", default="")
     ap.add_argument("--max-missing", type=int, default=20 * 1024 * 1024, help="bytes of unmatched files allowed")
     ap.add_argument("--check-timeout", type=int, default=3600)
+    ap.add_argument(
+        "--library-dir", action="append", default=[], help="qBittorrent path also searched on disk (repeatable)"
+    )
     ap.add_argument("--fetch", action="append", default=[])
     ap.add_argument("--prowlarr-indexer", type=int)
     ap.add_argument("--fetch-dir", default=".")
@@ -339,6 +389,14 @@ def main():
     qbt = rc.Qbt(os.environ.get("QBT_URL", ""), os.environ.get("QBT_USER", "admin"), rc.secret("QBT_PASSWORD"))
     rc.say("info", "indexing qBittorrent files by size")
     index = size_index(qbt, args.link_root)
+    if args.library_dir:
+        rc.say("info", "listing --library-dir files over ssh")
+        dirs = [host_path(d.rstrip("/"), host_map) for d in args.library_dir]
+        try:
+            listing = run_ssh(args.ssh, library_script(dirs))
+        except RuntimeError as err:
+            rc.die(f"--library-dir: {err}")
+        add_library(index, parse_listing(listing, host_map), args.link_root)
 
     rows, failed = [], 0
     for p in paths:

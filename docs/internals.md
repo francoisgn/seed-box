@@ -292,6 +292,9 @@ hand-fetched tracker `.torrent` files: files matched by size against
 complete qBittorrent files (small ones by name too), hardlinked over ssh under
 the tracker's link folder in the torrent's layout, torrent added stopped,
 rechecked, started only when nothing but its unmatched small files is left.
+`--library-dir` also lists files on disk over ssh (GNU `find`, `#recycle` and
+`@eaDir` skipped) for library files no torrent covers any more (their only
+torrent removed): matched after qBittorrent's files, proven by the recheck.
 `--fetch` gets a release by exact title through Prowlarr. Plan only without
 `--apply`. Helpers tested in `tests/test_toolbox_inject.py`.
 
@@ -406,7 +409,9 @@ Workstation side, with `toolbox/upload/inject.py` (details in
 2. Plan: `inject.py --tracker-dir <link folder name> --ssh <nas> --host-map
    <qbt prefix>=<host prefix> <folder>` (add `-v` to see each link). Every
    torrent must say `plan`; `nomatch` = not the same files (other size): do
-   not inject, do not upload either.
+   not inject, do not upload either. A `nomatch` whose file is still in the
+   library but seeded by no torrent (e.g. its tracker was removed): re-plan
+   with `--library-dir <qbt library folder>` (repeatable).
 3. Apply: same command with `--apply --tsv run.tsv`, in the background for big
    packs (the recheck reads every byte). Result per torrent: `seeding` /
    `started` = done, `stopped` = recheck below 100 %, look at it in

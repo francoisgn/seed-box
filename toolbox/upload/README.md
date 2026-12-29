@@ -73,6 +73,11 @@ toolbox/upload/inject.py ... --apply --tsv run.tsv "path/to/torrents"
   than its unmatched files plus a boundary piece each (`seeding`/`started`);
   otherwise it stays stopped (`stopped`). Nothing is copied, nothing in the
   library is renamed.
+- `--library-dir DIR` (qBittorrent's path, repeatable): also match files on
+  disk under DIR that no torrent covers, e.g. a library file whose only
+  torrent was removed. Listed over ssh (GNU `find`, NAS `#recycle`/`@eaDir`
+  skipped), used after qBittorrent's files of the same size; the recheck
+  still decides whether the torrent starts.
 - `--fetch QUERY --prowlarr-indexer ID --fetch-dir DIR` downloads a release by
   exact title (case, dots and spaces ignored) through Prowlarr first. The
   tracker may refuse downloads for a while (HTTP 429): then fetch the
